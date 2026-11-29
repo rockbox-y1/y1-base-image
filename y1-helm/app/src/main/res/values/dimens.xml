@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <dimen name="row_slot_height">50dp</dimen>
+    <dimen name="row_inset">5dp</dimen>
+    <dimen name="row_icon_gap">8dp</dimen>
+    <dimen name="row_label_gap">6dp</dimen>
+    <dimen name="row_value_gap">8dp</dimen>
+    <dimen name="row_gap">10dp</dimen>
+    <dimen name="icon_size">36dp</dimen>
+    <dimen name="marker_size">30dp</dimen>
+    <dimen name="side_margin">12dp</dimen>
+
+    <dimen name="header_height">54dp</dimen>
+    <dimen name="rule_height">2dp</dimen>
+    <dimen name="rule_step">48dp</dimen>
+    <dimen name="text_title">29sp</dimen>
+    <dimen name="text_label">27sp</dimen>
+    <dimen name="text_value">23sp</dimen>
+    <dimen name="text_banner">23sp</dimen>
+    <dimen name="text_boot_title">24sp</dimen>
+    <dimen name="text_boot_body">21sp</dimen>
+    <dimen name="text_editor">64sp</dimen>
+    <dimen name="boot_glyph">40dp</dimen>
+
+    <dimen name="banner_margin">12dp</dimen>
+    <dimen name="banner_padding_h">12dp</dimen>
+    <dimen name="banner_padding_v">10dp</dimen>
+    <dimen name="banner_radius">4dp</dimen>
+    <dimen name="banner_stroke">2dp</dimen>
+    <dimen name="boot_width">312dp</dimen>
+    <dimen name="boot_padding_h">2dp</dimen>
+    <dimen name="boot_radius">6dp</dimen>
+    <dimen name="value_max_width">160dp</dimen>
+
+</resources>

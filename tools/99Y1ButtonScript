@@ -1,0 +1,91 @@
+#!/system/bin/sh
+# Innioasis Y1 button script
+#
+# 1. LEFT+RIGHT held for MAX_HOLD seconds brings up Y1 Helm.
+#    Press LEFT first, then RIGHT immediately, and hold both.
+# 2. Initial setup of apps and settings on first boot.
+
+# wait for boot completion before proceeding
+while [ "$(getprop sys.boot_completed)" -ne 1 ]; do
+    sleep 1
+done
+
+# setup apps on first boot
+if [ ! -f /data/data/initialized ]; then
+    pm install /data/data/com.innioasis.y1.apk
+    pm install /data/data/LeanKeyKeyboardPro_v5.2.15_r.apk
+    ime enable org.liskovsoft.androidtv.rukeyboard/com.liskovsoft.leankeyboard.keyboard.leanback.ime.LeanbackImeService
+    ime set org.liskovsoft.androidtv.rukeyboard/com.liskovsoft.leankeyboard.keyboard.leanback.ime.LeanbackImeService
+    touch /data/data/initialized
+fi
+
+DEVICE="/dev/input/event2"
+MAX_HOLD=10            # seconds to trigger the launcher
+SETTINGS_FIX_INTERVAL=600  # seconds between settings fixes
+
+[ -e "$DEVICE" ] || exit 1
+
+# reverse byte order (little-endian hex to big-endian)
+reverse_bytes() {
+    echo "$1" | sed 's/../& /g' | awk '{for(i=NF;i>0;i--)printf $i; print ""}'
+}
+
+open_helm() {
+    am force-stop org.y1helm.launcher 2>/dev/null
+    am start -n org.y1helm.launcher/.MainActivity
+}
+
+apply_settings_fix() {
+    settings put system sound_effects_enabled 0
+    settings put global auto_time 0
+    settings put global auto_time_zone 0
+}
+
+# key state: 1 = held, 0 = released
+left_down=0
+right_down=0
+combo_start=0
+last_settings_fix=0
+
+while true; do
+    now=$(date +%s)
+    if [ $((now - last_settings_fix)) -ge "$SETTINGS_FIX_INTERVAL" ]; then
+        apply_settings_fix
+        last_settings_fix=$now
+    fi
+
+    # only process buttons while the screen is on
+    if ! dumpsys power | grep -q "mScreenOn=true"; then
+        continue
+    fi
+
+    event_bytes=$(dd if="$DEVICE" bs=16 count=1 2>/dev/null | xxd -p)
+    [ -z "$event_bytes" ] && break
+
+    sec=$((0x$(reverse_bytes ${event_bytes:0:8})))
+    type=$((0x$(reverse_bytes ${event_bytes:16:4})))
+    code=$((0x$(reverse_bytes ${event_bytes:20:4})))
+    value=$((0x$(reverse_bytes ${event_bytes:24:8})))
+
+    # only key events (EV_KEY = 1)
+    [ "$type" -eq 1 ] || continue
+
+    case "$code" in
+        105) left_down=$value ;;
+        106) right_down=$value ;;
+        *)   left_down=0; right_down=0 ;;
+    esac
+
+    # start the timer when both keys are held
+    if [ "$left_down" -eq 1 ] && [ "$right_down" -eq 1 ] && [ "$combo_start" -eq 0 ]; then
+        combo_start=$sec
+    fi
+
+    # on release, check if the hold was long enough
+    if [ "$combo_start" -ne 0 ] && { [ "$left_down" -eq 0 ] || [ "$right_down" -eq 0 ]; }; then
+        if [ $((sec - combo_start)) -ge "$MAX_HOLD" ]; then
+            open_helm
+        fi
+        combo_start=0
+    fi
+done

@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <string name="self">Y1 Helm</string>
+
+    <string name="title_root">Y1 Helm</string>
+    <string name="title_all_apps">Apps</string>
+    <string name="title_settings">Settings</string>
+    <string name="title_default_app">Default App</string>
+    <string name="title_screen_timeout">Screen Timeout</string>
+    <string name="title_haptic_length">Vibration Intensity</string>
+    <string name="title_speaker">Internal Speaker</string>
+
+    <string name="all_apps">Apps</string>
+    <string name="name_stock_player">Better-Y (Stock)</string>
+    <string name="settings">Settings</string>
+
+    <string name="menu_default_app">Default App</string>
+    <string name="menu_screen_timeout">Screen Timeout</string>
+    <string name="menu_android_settings">Android Settings</string>
+    <string name="menu_update">Update</string>
+    <string name="menu_bluetooth">Bluetooth</string>
+    <string name="menu_speaker">Internal Speaker</string>
+    <string name="menu_haptic_length">Vibration Intensity</string>
+    <string name="menu_wifi">WiFi</string>
+    <string name="menu_plugins">Plugins</string>
+    <string name="title_plugins">Plugins</string>
+    <string name="menu_scrobbler">Rockbox Scrobbler</string>
+    <string name="title_scrobbler">Rockbox Scrobbler</string>
+    <string name="menu_scrobble_upload">Upload Scrobbles</string>
+    <string name="menu_scrobble_schedule">Schedule</string>
+    <string name="title_scrobble_schedule">Scrobble Schedule</string>
+    <string name="scrobble_schedule_off">Off</string>
+    <string name="menu_scrobble_excludes">Exclude Paths</string>
+    <string name="title_scrobble_picker">Exclude Paths</string>
+    <string name="scrobble_dir_up">..</string>
+    <string name="scrobble_dir_empty">No folders here</string>
+    <string name="wifi_on">On</string>
+    <string name="wifi_off">Off</string>
+    <string name="wifi_unavailable">No WiFi</string>
+    <string name="wifi_no_config">wifi.cfg missing</string>
+    <string name="wifi_no_credentials">No wifi credentials in wifi.cfg</string>
+    <string name="wifi_connecting">Connecting to WiFi</string>
+    <string name="wifi_connected">WiFi connected</string>
+    <string name="wifi_turned_off">WiFi turned off</string>
+    <string name="wifi_failed">WiFi connection failed</string>
+    <string name="scrobble_uploading">Uploading scrobbles</string>
+    <string name="scrobble_uploaded">Uploaded %1$d of %2$d scrobbles</string>
+    <string name="scrobble_empty">No scrobbles to upload</string>
+    <string name="scrobble_failed">Scrobble upload failed</string>
+    <string name="menu_licenses">Licenses</string>
+    <string name="title_licenses">Licenses</string>
+    <string name="license_missing">Cannot read %1$s</string>
+    <string name="menu_system_info">System information</string>
+    <string name="title_system_info">System Information</string>
+    <string name="info_version">Version</string>
+    <string name="info_android">Android</string>
+    <string name="info_model">Model</string>
+    <string name="info_kernel">Kernel</string>
+    <string name="info_storage">Internal storage</string>
+    <string name="info_sdcard">SD card</string>
+    <string name="info_ram">RAM</string>
+    <string name="info_version_value">%1$s (%2$s)</string>
+    <string name="info_free_of">%1$s free of %2$s</string>
+    <string name="info_unknown">unknown</string>
+    <string name="menu_time_date">Time and Date</string>
+    <string name="title_time_date">Time and Date</string>
+    <string name="menu_theme">Theme</string>
+    <string name="title_theme">Theme</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="menu_time">Time</string>
+    <string name="menu_date">Date</string>
+    <string name="menu_timezone">Time zone</string>
+    <string name="title_time">Time</string>
+    <string name="title_date">Date</string>
+    <string name="title_timezone">Time zone</string>
+    <string name="banner_clock_set">Clock set to %1$s</string>
+    <string name="banner_date_set">Date set to %1$s</string>
+    <string name="banner_timezone_set">Time zone set to %1$s</string>
+    <string name="error_set_time">Cannot set the time</string>
+    <string name="error_set_timezone">Cannot set the time zone</string>
+
+    <string name="value_soon">soon</string>
+    <string name="stub_message">Coming soon</string>
+    <string name="timeout_seconds">%1$d sec</string>
+    <string name="timeout_minutes">%1$d min</string>
+    <string name="timeout_never">Never</string>
+
+    <string name="boot_starting">Starting %1$s</string>
+    <string name="boot_hint">Any button cancels the startup</string>
+
+    <string name="haptic_off">Off</string>
+    <string name="haptic_ms">%1$d ms</string>
+
+    <string name="speaker_state_on">On</string>
+    <string name="speaker_state_off">Off</string>
+    <string name="speaker_switch_off">Disable the speaker</string>
+    <string name="speaker_switch_on">Enable the speaker</string>
+    <string name="speaker_cancel">Cancel</string>
+    <string name="speaker_ask_title">Restart Y1?</string>
+    <string name="speaker_ask_hint">Center: Restart\nBack: Cancel</string>
+
+    <string name="banner_speaker_reboot">Rebooting</string>
+
+    <string name="shutdown_ask_title">Turn the Y1 off?</string>
+    <string name="shutdown_ask_hint">Center: Turn off\nBack: Cancel</string>
+    <string name="banner_shutdown">Turning off</string>
+
+    <string name="error_no_app">No app for %1$s</string>
+    <string name="error_no_screen">This screen is missing</string>
+    <string name="error_speaker_state">Cannot read the speaker state</string>
+    <string name="error_speaker_files">Cannot prepare the policy files</string>
+    <string name="error_speaker_write">Cannot write the policy file</string>
+    <string name="error_speaker_reboot">Cannot reboot the device</string>
+    <string name="error_shutdown">Cannot turn the device off</string>
+
+    <string-array name="timeout_values">
+        <item>10</item>
+        <item>30</item>
+        <item>60</item>
+        <item>120</item>
+        <item>180</item>
+        <item>300</item>
+        <item>900</item>
+        <item>1800</item>
+        <item>-1</item>
+    </string-array>
+
+    <string-array name="timeout_labels">
+        <item>10 sec</item>
+        <item>30 sec</item>
+        <item>1 min</item>
+        <item>2 min</item>
+        <item>3 min</item>
+        <item>5 min</item>
+        <item>15 min</item>
+        <item>30 min</item>
+        <item>Never</item>
+    </string-array>
+
+    <string-array name="haptic_length_values">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>5</item>
+        <item>10</item>
+        <item>15</item>
+        <item>20</item>
+        <item>30</item>
+        <item>50</item>
+    </string-array>
+
+    <string-array name="haptic_length_labels">
+        <item>Off</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+    </string-array>
+
+    <string-array name="scrobble_schedule_values">
+        <item>0</item>
+        <item>60</item>
+        <item>300</item>
+        <item>900</item>
+        <item>1800</item>
+        <item>3600</item>
+        <item>86400</item>
+    </string-array>
+
+    <string-array name="scrobble_schedule_labels">
+        <item>Off</item>
+        <item>1 min</item>
+        <item>5 min</item>
+        <item>15 min</item>
+        <item>30 min</item>
+        <item>1 h</item>
+        <item>1 day</item>
+    </string-array>
+
+    <string name="update_preparing">Reading update.zip</string>
+    <string name="update_starting">Starting the update</string>
+    <string name="update_missing">No update.zip at the root of the SD card</string>
+    <string name="update_empty">update.zip is empty</string>
+    <string name="update_bad_archive">update.zip is broken</string>
+    <string name="update_unsafe">update.zip holds an unsafe entry name</string>
+    <string name="update_no_script">update.sh is missing from update.zip</string>
+    <string name="update_write_failed">Cannot write the unpacked files</string>
+    <string name="update_ask_title">The update runs in the background and likely restarts the device. Update now?</string>
+    <string name="update_ask_hint">Center: Start Update\nBack: Cancel</string>
+    <string name="banner_update_started">Update started. Log: %1$s</string>
+    <string name="error_update_launch">Cannot start the update</string>
+
+    <string name="menu_install">Install</string>
+    <string name="title_install">Install</string>
+    <string name="install_none">No .apk file in /sdcard or /sdcard/Download</string>
+    <string name="install_back">Back</string>
+    <string name="install_ask_title">Install %1$s?</string>
+    <string name="install_ask_hint">Center: Install APK\nBack: Cancel</string>
+    <string name="install_busy">Installing the file</string>
+    <string name="banner_installed">Installed %1$s</string>
+    <string name="error_install">Cannot install %1$s</string>
+    <string name="error_install_reason">Cannot install %1$s: %2$s</string>
+
+    <string name="app_action_kill">Kill</string>
+    <string name="app_action_remove">Remove</string>
+    <string name="kill_busy">Killing the app</string>
+    <string name="banner_killed">Killed %1$s</string>
+    <string name="banner_not_running">%1$s is not running</string>
+    <string name="error_kill">Cannot kill %1$s</string>
+
+    <string name="uninstall_ask_title">Remove %1$s?</string>
+    <string name="uninstall_ask_hint">Center: Remove App\nBack: Cancel</string>
+    <string name="uninstall_busy">Removing the app</string>
+    <string name="banner_removed">Removed %1$s</string>
+    <string name="error_uninstall">Cannot remove %1$s</string>
+
+    <string name="value_working">working</string>
+
+    <string-array name="license_third_party">
+        <item></item>
+        <item>Third-party work:</item>
+        <item>Tabler Icons, MIT License, (c) 2020-2026 Paweł Kuna, tabler.io/icons</item>
+    </string-array>
+
+</resources>

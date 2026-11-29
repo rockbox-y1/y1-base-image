@@ -1,0 +1,213 @@
+name: Build base ROM
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      ANDROID_SDK_PATH: /usr/local/lib/android/sdk
+      ANDROID_NDK_PATH: /home/runner/android-ndk-r10e
+      ANDROID_NDK_ROOT: /home/runner/android-ndk-r10e
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: setup java 17
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: 17
+
+    - name: cache android SDK/NDK
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/android-sdk
+          ~/android-ndk-r10e
+        key: ${{ runner.os }}-android-sdk-ndk-v1
+        restore-keys: |
+          ${{ runner.os }}-android-sdk-ndk-
+
+    - name: prepare build environment
+      run: |
+        sudo apt update
+        sudo apt install -y lib32z1 golang-go
+        java --version
+
+    - name: setup android SDK for y1-helm build
+      run: |
+        mkdir -p ~/android-sdk/cmdline-tools
+        cd ~/android-sdk/cmdline-tools
+        wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdtools.zip
+        unzip -q cmdtools.zip
+        mv cmdline-tools latest
+        yes | ~/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses
+        ~/android-sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-17" "build-tools;34.0.0"
+
+    - name: build y1-helm
+      run: |
+        cd y1-helm
+        chmod +x build.sh
+        ./build.sh
+
+    - name: build gocurl
+      run: |
+        mkdir -p build
+        cd build
+        export GOPATH=$PWD/go
+        export CGO_ENABLED=0
+        export GOOS=linux
+        export GOARCH=arm
+        export GOARM=6
+        git clone https://github.com/rockbox-y1/gocurl.git
+        cd gocurl
+        git checkout json-data
+        go build -ldflags '-s -w' -o gocurl
+
+    - name: bundle ROM
+      run: |
+        AUTH="Authorization: Bearer ${{ secrets.Y1_BASE_IMAGE_TOKEN }}"
+        RELEASE_API="https://api.github.com/repos/rockbox-y1/y1-base-image/releases/tags/base"
+
+        fetch_asset() {
+          local name="$1" out="$2"
+          local id
+          id=$(curl -s -H "$AUTH" "$RELEASE_API" | python3 -c "import json,sys; d=json.load(sys.stdin); print(next(a['id'] for a in d['assets'] if a['name']=='$name'))")
+          curl -s -L -H "$AUTH" -H "Accept: application/octet-stream" \
+            "https://api.github.com/repos/rockbox-y1/y1-base-image/releases/assets/$id" -o "$out"
+        }
+
+        # Type A
+        mkdir base
+        cd base
+        fetch_asset rom.zip rom.zip
+        unzip rom.zip
+        mkdir mount_sys
+        mkdir mount_user
+        sudo mount -t ext4 -o loop system.img mount_sys
+        sudo mount -t ext4 -o loop userdata.img mount_user
+        sudo cp ../tools/LeanKeyKeyboardPro_v5.2.15_r.apk mount_user/data/LeanKeyKeyboardPro_v5.2.15_r.apk
+
+        # y1-helm as default launcher
+        sudo cp ../y1-helm/app/build/outputs/apk/debug/app-debug.apk mount_sys/app/org.y1helm.launcher.apk
+        sudo chmod 644 mount_sys/app/org.y1helm.launcher.apk
+        sudo chown root:root mount_sys/app/org.y1helm.launcher.apk
+
+        sudo cp ../tools/install-recovery.sh mount_sys/etc/install-recovery.sh
+        sudo chmod 755 mount_sys/etc/install-recovery.sh
+        sudo mkdir -p mount_sys/etc/init.d
+        sudo cp ../tools/99Y1ButtonScript mount_sys/etc/init.d/
+        sudo chmod 755 mount_sys/etc/init.d/99Y1ButtonScript
+
+        sudo cp ../build/gocurl/gocurl mount_user/data
+        sudo chmod 755 mount_user/data/gocurl
+        wget https://curl.se/ca/cacert.pem
+        sudo cp cacert.pem mount_user/data
+
+        sudo cp ../tools/Stock.kl mount_sys/usr/keylayout/Stock.kl
+        sudo cp ../tools/Rockbox.kl mount_sys/usr/keylayout/Generic.kl
+
+        sudo cp ../tools/bootanimation.zip mount_sys/media/bootanimation.zip
+
+        # remove Rockbox from the base image
+        sudo rm -f mount_sys/app/org.rockbox*.apk
+        sudo rm -f mount_sys/lib/librockbox.so
+        sudo rm -rf mount_user/app-lib/org.rockbox-1
+        sudo rm -rf mount_user/data/org.rockbox
+        sudo rm -f mount_user/dalvik-cache/data@app@org.rockbox-1.apk@classes.dex
+        sudo rm -rf mount_user/.rockbox
+
+        sudo umount mount_sys
+        sudo umount mount_user
+        rm rom.zip
+        rm -f cacert.pem
+        rm -r mount_sys
+        rm -r mount_user
+        cd ../
+        zip -j rom.zip base/*
+
+        # Type B
+        mkdir base_type_b
+        cd base_type_b
+        fetch_asset rom_type_b.zip rom.zip
+        unzip rom.zip
+        mkdir mount_sys
+        mkdir mount_user
+        sudo mount -t ext4 -o loop system.img mount_sys
+        sudo mount -t ext4 -o loop userdata.img mount_user
+        sudo cp ../tools/LeanKeyKeyboardPro_v5.2.15_r.apk mount_user/data/LeanKeyKeyboardPro_v5.2.15_r.apk
+
+        # y1-helm as default launcher
+        sudo cp ../y1-helm/app/build/outputs/apk/debug/app-debug.apk mount_sys/app/org.y1helm.launcher.apk
+        sudo chmod 644 mount_sys/app/org.y1helm.launcher.apk
+        sudo chown root:root mount_sys/app/org.y1helm.launcher.apk
+
+        sudo cp ../tools/install-recovery.sh mount_sys/etc/install-recovery.sh
+        sudo chmod 755 mount_sys/etc/install-recovery.sh
+        sudo mkdir -p mount_sys/etc/init.d
+        sudo cp ../tools/99Y1ButtonScript mount_sys/etc/init.d/
+        sudo chmod 755 mount_sys/etc/init.d/99Y1ButtonScript
+
+        sudo cp ../build/gocurl/gocurl mount_user/data
+        sudo chmod 755 mount_user/data/gocurl
+        wget https://curl.se/ca/cacert.pem
+        sudo cp cacert.pem mount_user/data
+
+        sudo cp ../tools/Stock.kl mount_sys/usr/keylayout/Stock.kl
+        sudo cp ../tools/Rockbox.kl mount_sys/usr/keylayout/Generic.kl
+
+        sudo cp ../tools/bootanimation.zip mount_sys/media/bootanimation.zip
+
+        # remove Rockbox from the base image
+        sudo rm -f mount_sys/app/org.rockbox*.apk
+        sudo rm -f mount_sys/lib/librockbox.so
+        sudo rm -rf mount_user/app-lib/org.rockbox-1
+        sudo rm -rf mount_user/data/org.rockbox
+        sudo rm -f mount_user/dalvik-cache/data@app@org.rockbox-1.apk@classes.dex
+        sudo rm -rf mount_user/.rockbox
+
+        sudo umount mount_sys
+        sudo umount mount_user
+        rm rom.zip
+        rm -f cacert.pem
+        rm -r mount_sys
+        rm -r mount_user
+        cd ../
+        zip -j rom_type_b.zip base_type_b/*
+
+    # Set release date
+    - name: Set release date
+      id: date
+      run: echo "release_date=$(date +'%d-%m-%Y')" >> $GITHUB_OUTPUT
+
+    # Create single release
+    - name: create release
+      id: create_release
+      uses: shogo82148/actions-create-release@v1
+      with:
+        release_name: Y1 Base ROM-${{ steps.date.outputs.release_date }}
+        tag_name: base-${{ github.sha }}
+        prerelease: false
+        make_latest: true
+
+    - name: upload rom.zip
+      uses: shogo82148/actions-upload-release-asset@v1
+      with:
+        upload_url: ${{ steps.create_release.outputs.upload_url }}
+        asset_path: ./rom.zip
+        asset_name: rom.zip
+        asset_content_type: application/zip
+
+    - name: upload rom_type_b.zip
+      uses: shogo82148/actions-upload-release-asset@v1
+      with:
+        upload_url: ${{ steps.create_release.outputs.upload_url }}
+        asset_path: ./rom_type_b.zip
+        asset_name: rom_type_b.zip
+        asset_content_type: application/zip

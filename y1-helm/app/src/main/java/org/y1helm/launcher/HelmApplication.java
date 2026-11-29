@@ -23,9 +23,9 @@ public class HelmApplication extends Application {
                 }
             });
 
-    /** Delays between the launch checks */
+    /** Delays between the launch checks (unless first launch, happens with 0 delay) */
     private static final long[] RETRY_DELAYS_MS =
-            {1000L, 1000L, 2000L, 3000L, 5000L, 5000L, 5000L};
+            {500L, 1000L, 2000L, 3000L, 5000L, 5000L, 5000L};
 
     private AppController appController;
     private String defaultPackage;
@@ -54,7 +54,6 @@ public class HelmApplication extends Application {
         }
         appController = new AppController(this);
         defaultPackage = defaultApp;
-        appController.launchApp(defaultApp);
         scheduleLaunchRetry();
     }
 
@@ -73,11 +72,20 @@ public class HelmApplication extends Application {
     }
 
     private void retryLaunch() throws InterruptedException {
+        fastLaunch();
         for (int attempt = 0; attempt < RETRY_DELAYS_MS.length; attempt++) {
             Thread.sleep(RETRY_DELAYS_MS[attempt]);
             if (appController.isRunning(defaultPackage)) {
                 return;
             }
+            fastLaunch();
+        }
+    }
+
+    /* Faster way of launching the default app */
+    private void fastLaunch() {
+        if (!RootShell.runBackground("monkey -p " + defaultPackage
+                + " -c android.intent.category.LAUNCHER 1")) {
             appController.launchApp(defaultPackage);
         }
     }

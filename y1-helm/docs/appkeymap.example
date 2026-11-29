@@ -1,0 +1,25 @@
+# Y1 Helm key map
+#
+# Copy this file to /sdcard/.appkeymap on the device for remapping any 
+# buttons for specific applications
+#
+# [default] holds the mapping for every app without its own section.
+# Rockbox, the stock app and the launcher itself are never remapped.
+
+[default]
+media_next       = dpad_right
+media_previous   = dpad_left
+media_play       = dpad_up
+media_pause      = dpad_down
+media_play_pause = dpad_center
+
+# Copy the block below for each app that needs its own keys. Replace the
+# package name, uncomment the mappings you need. A section replaces the
+# default section above, it does not extend it. Use "none" to swallow a key,
+# use "same" to send the original key as a key event.
+[com.example.app]
+#media_next       = dpad_right
+#media_previous   = dpad_left
+#media_play       = volume_down
+#media_pause      = volume_up
+#media_play_pause = dpad_center

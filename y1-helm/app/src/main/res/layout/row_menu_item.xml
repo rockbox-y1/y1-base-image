@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/row_slot_height"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="@dimen/side_margin"
+    android:paddingEnd="@dimen/side_margin">
+
+    <ImageView
+        android:id="@+id/row_icon"
+        android:layout_width="@dimen/icon_size"
+        android:layout_height="@dimen/icon_size"
+        android:layout_marginEnd="@dimen/row_icon_gap"
+        android:visibility="invisible" />
+
+    <TextView
+        android:id="@+id/row_label"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginEnd="@dimen/row_label_gap"
+        android:includeFontPadding="false"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:textSize="@dimen/text_label"
+        android:textColor="@color/menu_label" />
+
+    <TextView
+        android:id="@+id/row_value"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="@dimen/row_value_gap"
+        android:maxWidth="@dimen/value_max_width"
+        android:includeFontPadding="false"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:textSize="@dimen/text_value"
+        android:textColor="@color/menu_value"
+        android:gravity="end"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/row_marker"
+        android:layout_width="@dimen/marker_size"
+        android:layout_height="@dimen/marker_size"
+        android:visibility="gone" />
+
+</LinearLayout>

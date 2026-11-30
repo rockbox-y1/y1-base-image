@@ -83,3 +83,6 @@ python ../mtk.py w logo,uboot,bootimg,recovery,android,usrdata logo.bin,lk.bin,b
 4. Start SP Flash Tool
 5. Follow the [official firmware flashing instructions](https://support.innioasis.com/download/flashing_tutorial/Flashing_tutorial-Y1_EN%20v2.0.7-20241021.pdf) but use the MT6572_Android_scatter.txt from the rom.zip file
 
+## Thanks and Credits
+
+I want to thank Mitxela for allowing me to use the intro from his beautiful ["Ode to Rockbox" Video](https://www.youtube.com/watch?v=Qw-VvGsYpSU) as the boot animation of this ROM. You can support him on [Patreon](https://www.patreon.com/mitxela) or via [Paypal](https://paypal.me/mitxela).

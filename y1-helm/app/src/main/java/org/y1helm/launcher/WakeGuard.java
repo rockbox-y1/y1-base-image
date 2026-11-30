@@ -42,8 +42,14 @@ public final class WakeGuard {
     }
 
     public static void pause() {
-        screenDark = true;
         wakeKey = -1;
+    }
+
+    /** focussed again, drop any pending center press */
+    public static void resume() {
+        wakeKey = -1;
+        wakeAction = -1;
+        wakeUntil = 0;
     }
 
     public static boolean holds(int keyCode, int action) {

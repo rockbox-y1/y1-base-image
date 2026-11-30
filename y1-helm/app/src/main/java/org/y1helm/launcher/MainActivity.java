@@ -331,6 +331,7 @@ public class MainActivity extends Activity {
         remapper.start();
         remapper.setLauncherVisible(true);
         remapper.invalidateForeground();
+        WakeGuard.resume();
         if (leftForeground && (bootPending || launchPending)
                 && bootScreen.getVisibility() == View.VISIBLE) {
             // The user came back to the launcher, the card must not sit in front of the menu

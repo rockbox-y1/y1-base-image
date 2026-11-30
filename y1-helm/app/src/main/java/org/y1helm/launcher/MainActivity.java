@@ -307,7 +307,7 @@ public class MainActivity extends Activity {
 
         if (!bootHandled) {
             bootHandled = true;
-            String defaultApp = config.getDefaultApp();
+            String defaultApp = config.getEffectiveDefaultApp(this);
             // Only show the boot card on a fresh boot, matching the launch decision in HelmApplication. 
             String bootId = ConfigStore.currentBootId(this);
             String lastBootId = config.getLastBootId();
@@ -635,6 +635,9 @@ public class MainActivity extends Activity {
 
     private MenuScreen buildDefaultAppScreen() {
         String currentDefault = config.getDefaultApp();
+        if (ConfigStore.DEFAULT_NONE.equals(currentDefault)) {
+            currentDefault = config.getEffectiveDefaultApp(this);
+        }
         List<MenuItem> items = new ArrayList<MenuItem>();
         items.add(new MenuItem(MenuItem.TYPE_PICK_DEFAULT, ConfigStore.DEFAULT_SELF,
                 getString(R.string.self)));
@@ -859,7 +862,7 @@ public class MainActivity extends Activity {
             if (item.type == MenuItem.TYPE_OPEN) {
                 item.marker = MenuItem.MARKER_ARROW;
                 if (MENU_DEFAULT_APP.equals(item.payload)) {
-                    item.value = labelForPackage(config.getDefaultApp());
+                    item.value = labelForPackage(config.getEffectiveDefaultApp(this));
                 } else if (MENU_SCREEN_TIMEOUT.equals(item.payload)) {
                     item.value = timeoutLabel;
                 } else if (MENU_HAPTIC_LENGTH.equals(item.payload)) {
@@ -903,7 +906,11 @@ public class MainActivity extends Activity {
             return false;
         }
         if (item.type == MenuItem.TYPE_PICK_DEFAULT) {
-            return item.payload.equals(config.getDefaultApp());
+            String current = config.getDefaultApp();
+            if (ConfigStore.DEFAULT_NONE.equals(current)) {
+                current = config.getEffectiveDefaultApp(this);
+            }
+            return item.payload.equals(current);
         }
         if (item.type == MenuItem.TYPE_SET_TIMEOUT) {
             return item.payload.equals(String.valueOf(timeout));
@@ -1702,7 +1709,7 @@ public class MainActivity extends Activity {
     }
 
     private void resetDefaultApp(String packageName) {
-        if (packageName.equals(config.getDefaultApp())) {
+        if (packageName.equals(config.getEffectiveDefaultApp(this))) {
             config.setDefaultApp(ConfigStore.DEFAULT_SELF);
         }
     }

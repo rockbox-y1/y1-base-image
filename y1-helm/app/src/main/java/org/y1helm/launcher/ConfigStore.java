@@ -16,6 +16,8 @@ public class ConfigStore {
 
     public static final String DEFAULT_SELF = "self";
 
+    public static final String DEFAULT_NONE = "none";
+
     /** Marks a config entry that the file does not hold yet */
     public static final int UNSET = Integer.MIN_VALUE;
 
@@ -88,7 +90,21 @@ public class ConfigStore {
     }
 
     public String getDefaultApp() {
-        return properties.getProperty("default_app", DEFAULT_SELF);
+        return properties.getProperty("default_app", DEFAULT_NONE);
+    }
+
+    public String getEffectiveDefaultApp(Context context) {
+        String value = getDefaultApp();
+        if (value != null && !DEFAULT_NONE.equals(value)) {
+            return value;
+        }
+        android.content.pm.PackageManager pm = context.getPackageManager();
+        try {
+            pm.getPackageInfo("org.rockbox", 0);
+            return "org.rockbox";
+        } catch (Exception notInstalled) {
+            return "com.innioasis.y1";
+        }
     }
 
     public void setDefaultApp(String value) {

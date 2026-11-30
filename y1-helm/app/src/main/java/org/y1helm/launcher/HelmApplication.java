@@ -39,7 +39,8 @@ public class HelmApplication extends Application {
         ButtonRemapper.get(this).start();
         ScrobbleScheduler.arm(this);
 
-        String defaultApp = settings.getDefaultApp();
+        /* Nothing configured (fresh install): fall back to Rockbox or stock */
+        String defaultApp = settings.getEffectiveDefaultApp(this);
         if (defaultApp == null || ConfigStore.DEFAULT_SELF.equals(defaultApp)) {
             return;
         }

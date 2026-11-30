@@ -56,6 +56,55 @@ jobs:
         chmod +x build.sh
         ./build.sh
 
+    - name: clone rockbox (branch clean)
+      run: |
+        git clone --depth 1 --branch clean https://github.com/rockbox-y1/rockbox.git rockbox
+        cd rockbox
+        git fetch --depth 1 origin rebase-upstream
+        git checkout FETCH_HEAD -- android/y1/platform.pk8
+        git checkout FETCH_HEAD -- android/y1/platform.x509.pem
+
+    - name: cache android SDK/NDK for rockbox toolchain
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/android-sdk
+          ~/android-ndk-r10e
+        key: ${{ runner.os }}-android-sdk-ndk-${{ hashFiles('rockbox/android/y1/installToolchain.sh') }}
+        restore-keys: |
+          ${{ runner.os }}-android-sdk-ndk-
+
+    - name: install rockbox toolchain
+      run: |
+        cd rockbox/android/y1
+        yes | ./installToolchain.sh
+
+    # jdk 11 is the last javac that still accepts source/target 7
+    - name: setup java 11 for rockbox build
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: 11
+
+    - name: build rockbox
+      run: |
+        export PATH="$HOME/android-sdk/build-tools/34.0.0:$HOME/android-sdk/platform-tools:$PATH"
+        cd rockbox
+        mkdir build
+        cd build
+        ../tools/configure --target=310 --lcdwidth=480 --lcdheight=360 --type=n
+        make
+        make classes
+        make zip
+        make unsigned-apk
+        apksigner sign --key ../android/y1/platform.pk8 --cert ../android/y1/platform.x509.pem rockbox_unsigned.apk
+        cp rockbox_unsigned.apk rockbox.apk
+
+    - name: keep only rockbox.apk, drop the build tree
+      run: |
+        mv rockbox/build/rockbox.apk rockbox.apk
+        rm -rf rockbox
+
     - name: build gocurl
       run: |
         mkdir -p build
@@ -93,6 +142,7 @@ jobs:
         sudo mount -t ext4 -o loop system.img mount_sys
         sudo mount -t ext4 -o loop userdata.img mount_user
         sudo cp ../tools/LeanKeyKeyboardPro_v5.2.15_r.apk mount_user/data/LeanKeyKeyboardPro_v5.2.15_r.apk
+        sudo cp ../rockbox.apk mount_user/data/rockbox.apk
 
         # y1-helm as default launcher
         sudo cp ../y1-helm/app/build/outputs/apk/debug/app-debug.apk mount_sys/app/org.y1helm.launcher.apk
@@ -142,6 +192,7 @@ jobs:
         sudo mount -t ext4 -o loop system.img mount_sys
         sudo mount -t ext4 -o loop userdata.img mount_user
         sudo cp ../tools/LeanKeyKeyboardPro_v5.2.15_r.apk mount_user/data/LeanKeyKeyboardPro_v5.2.15_r.apk
+        sudo cp ../rockbox.apk mount_user/data/rockbox.apk
 
         # y1-helm as default launcher
         sudo cp ../y1-helm/app/build/outputs/apk/debug/app-debug.apk mount_sys/app/org.y1helm.launcher.apk

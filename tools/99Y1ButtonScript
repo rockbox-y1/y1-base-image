@@ -14,6 +14,7 @@ done
 if [ ! -f /data/data/initialized ]; then
     pm install /data/data/com.innioasis.y1.apk
     pm install /data/data/LeanKeyKeyboardPro_v5.2.15_r.apk
+    pm install /data/data/rockbox.apk
     ime enable org.liskovsoft.androidtv.rukeyboard/com.liskovsoft.leankeyboard.keyboard.leanback.ime.LeanbackImeService
     ime set org.liskovsoft.androidtv.rukeyboard/com.liskovsoft.leankeyboard.keyboard.leanback.ime.LeanbackImeService
     touch /data/data/initialized

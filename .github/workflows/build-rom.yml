@@ -155,6 +155,12 @@ jobs:
         sudo cp ../tools/99Y1ButtonScript mount_sys/etc/init.d/
         sudo chmod 755 mount_sys/etc/init.d/99Y1ButtonScript
 
+        # rockbox and stock y1 as system apps
+        sudo cp ../rockbox.apk mount_sys/app/rockbox.apk
+        sudo cp ../tools/com.innioasis.y1.apk mount_sys/app/com.innioasis.y1.apk
+        sudo chmod 644 mount_sys/app/rockbox.apk mount_sys/app/com.innioasis.y1.apk
+        sudo chown root:root mount_sys/app/rockbox.apk mount_sys/app/com.innioasis.y1.apk
+
         sudo cp ../build/gocurl/gocurl mount_user/data
         sudo chmod 755 mount_user/data/gocurl
         wget https://curl.se/ca/cacert.pem
@@ -167,7 +173,7 @@ jobs:
 
         # remove Rockbox from the base image
         sudo rm -f mount_sys/app/org.rockbox*.apk
-        sudo rm -f mount_sys/lib/librockbox.so
+        sudo unzip -o -j ../rockbox.apk 'lib/armeabi/*.so' -d mount_sys/lib/
         sudo rm -rf mount_user/app-lib/org.rockbox-1
         sudo rm -rf mount_user/data/org.rockbox
         sudo rm -f mount_user/dalvik-cache/data@app@org.rockbox-1.apk@classes.dex
@@ -205,6 +211,12 @@ jobs:
         sudo cp ../tools/99Y1ButtonScript mount_sys/etc/init.d/
         sudo chmod 755 mount_sys/etc/init.d/99Y1ButtonScript
 
+        # rockbox and stock y1 as system apps
+        sudo cp ../rockbox.apk mount_sys/app/rockbox.apk
+        sudo cp ../tools/com.innioasis.y1.apk mount_sys/app/com.innioasis.y1.apk
+        sudo chmod 644 mount_sys/app/rockbox.apk mount_sys/app/com.innioasis.y1.apk
+        sudo chown root:root mount_sys/app/rockbox.apk mount_sys/app/com.innioasis.y1.apk
+
         sudo cp ../build/gocurl/gocurl mount_user/data
         sudo chmod 755 mount_user/data/gocurl
         wget https://curl.se/ca/cacert.pem
@@ -217,7 +229,7 @@ jobs:
 
         # remove Rockbox from the base image
         sudo rm -f mount_sys/app/org.rockbox*.apk
-        sudo rm -f mount_sys/lib/librockbox.so
+        sudo unzip -o -j ../rockbox.apk 'lib/armeabi/*.so' -d mount_sys/lib/
         sudo rm -rf mount_user/app-lib/org.rockbox-1
         sudo rm -rf mount_user/data/org.rockbox
         sudo rm -f mount_user/dalvik-cache/data@app@org.rockbox-1.apk@classes.dex
@@ -231,6 +243,26 @@ jobs:
         rm -r mount_user
         cd ../
         zip -j rom_type_b.zip base_type_b/*
+
+    - name: bundle update.zip
+      run: |
+        mkdir -p update_payload/system/app update_payload/system/etc/init.d update_payload/system/usr/keylayout update_payload/system/media update_payload/system/lib update_payload/data
+        cp y1-helm/app/build/outputs/apk/debug/app-debug.apk update_payload/system/app/org.y1helm.launcher.apk
+        cp rockbox.apk update_payload/system/app/rockbox.apk
+        cp tools/com.innioasis.y1.apk update_payload/system/app/com.innioasis.y1.apk
+        cp tools/install-recovery.sh update_payload/system/etc/install-recovery.sh
+        cp tools/99Y1ButtonScript update_payload/system/etc/init.d/99Y1ButtonScript
+        cp tools/Stock.kl update_payload/system/usr/keylayout/Stock.kl
+        cp tools/Rockbox.kl update_payload/system/usr/keylayout/Generic.kl
+        cp tools/bootanimation.zip update_payload/system/media/bootanimation.zip
+        unzip -o -j rockbox.apk 'lib/armeabi/*.so' -d update_payload/system/lib/
+        cp tools/LeanKeyKeyboardPro_v5.2.15_r.apk update_payload/data/
+        cp build/gocurl/gocurl update_payload/data/gocurl
+        wget -q https://curl.se/ca/cacert.pem -O update_payload/data/cacert.pem
+        cp tools/update.sh update_payload/update.sh
+        chmod 755 update_payload/update.sh
+        cd update_payload && zip -r ../update.zip . && cd ..
+        rm -rf update_payload
 
     # Set release date
     - name: Set release date
@@ -261,4 +293,12 @@ jobs:
         upload_url: ${{ steps.create_release.outputs.upload_url }}
         asset_path: ./rom_type_b.zip
         asset_name: rom_type_b.zip
+        asset_content_type: application/zip
+
+    - name: upload update.zip
+      uses: shogo82148/actions-upload-release-asset@v1
+      with:
+        upload_url: ${{ steps.create_release.outputs.upload_url }}
+        asset_path: ./update.zip
+        asset_name: update.zip
         asset_content_type: application/zip

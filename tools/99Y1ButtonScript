@@ -3,18 +3,16 @@
 #
 # 1. LEFT+RIGHT held for MAX_HOLD seconds brings up Y1 Helm.
 #    Press LEFT first, then RIGHT immediately, and hold both.
-# 2. Initial setup of apps and settings on first boot.
+# 2. Initial setup of the keyboard on first boot.
 
 # wait for boot completion before proceeding
 while [ "$(getprop sys.boot_completed)" -ne 1 ]; do
     sleep 1
 done
 
-# setup apps on first boot
+# setup keyboard on first boot
 if [ ! -f /data/data/initialized ]; then
-    pm install /data/data/com.innioasis.y1.apk
     pm install /data/data/LeanKeyKeyboardPro_v5.2.15_r.apk
-    pm install /data/data/rockbox.apk
     ime enable org.liskovsoft.androidtv.rukeyboard/com.liskovsoft.leankeyboard.keyboard.leanback.ime.LeanbackImeService
     ime set org.liskovsoft.androidtv.rukeyboard/com.liskovsoft.leankeyboard.keyboard.leanback.ime.LeanbackImeService
     touch /data/data/initialized

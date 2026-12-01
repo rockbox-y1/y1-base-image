@@ -2,11 +2,6 @@ package org.y1helm.launcher;
 
 import android.content.Context;
 
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
@@ -34,55 +29,32 @@ public class ConfigStore {
     public static final int THEME_DARK = 0;
     public static final int THEME_LIGHT = 1;
 
-    private final File file;
+    /** Sdcard-only config location (survives usrdata wipes). Accessed via root shell. */
+    private static final String SDCARD_FILE = "/sdcard/.y1helm/config.properties";
+
     private final Properties properties = new Properties();
 
     public ConfigStore(Context context) {
-        file = new File(context.getFilesDir(), "config.properties");
         load();
     }
 
     private void load() {
-        InputStream in = null;
         try {
-            in = new FileInputStream(file);
-            properties.load(in);
+            String content = RootShell.exec("cat \"" + SDCARD_FILE + "\"");
+            if (content != null && !content.trim().isEmpty()) {
+                properties.load(new java.io.StringReader(content));
+            }
         } catch (Exception e) {
             // First start: no file yet. Defaults apply
-        } finally {
-            if (in != null) {
-                try {
-                    in.close();
-                } catch (Exception ignored) {
-                }
-            }
         }
     }
 
     private void save() {
-        OutputStream out = null;
-        try {
-            out = new FileOutputStream(file);
-            properties.store(out, "Y1 Helm Launcher config");
-        } catch (Exception e) {
-            // Ignore write errors
-        } finally {
-            if (out != null) {
-                try {
-                    out.close();
-                } catch (Exception ignored) {
-                }
-            }
-        }
-        saveToSdcard();
-    }
-
-    private void saveToSdcard() {
         try {
             java.io.StringWriter writer = new java.io.StringWriter();
             properties.store(writer, "Y1 Helm Launcher config");
             RootShell.runWithInput(
-                    "mkdir -p /sdcard/.y1helm && cat > /sdcard/.y1helm/config.properties",
+                    "mkdir -p /sdcard/.y1helm && cat > \"" + SDCARD_FILE + "\"",
                     writer.toString());
         } catch (Exception e) {
             // Ignore write errors

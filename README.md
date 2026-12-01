@@ -4,6 +4,7 @@ This image contains:
 - [Better-Y](https://github.com/Leska1337/better-Y) - A modification of the Stock Launcher (and further modified for this image)
 - [Fixes for Airpods](https://github.com/Semy0nBu/y1-airpods-rtpfix/)
 - Y1 Helm - A general purpose launcher that gives access to settings, app installation and button remapping for such apps
+- A recent build of [Rockbox](https://github.com/rockbox-y1/rockbox)
 
 ## Y1 Helm
 

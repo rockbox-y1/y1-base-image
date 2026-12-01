@@ -39,21 +39,56 @@ public class HelmApplication extends Application {
         ButtonRemapper.get(this).start();
         ScrobbleScheduler.arm(this);
 
+        appController = new AppController(this);
+        LAUNCH_EXECUTOR.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    waitForSdcardConfig(settings);
+                    decideAndLaunch(settings);
+                } catch (Exception e) {
+                    Log.e(TAG, "Default app launch failed", e);
+                }
+            }
+        });
+    }
+
+    /* The sdcard may not be mounted yet when the app starts, wait for it so the default app is known before we launch it */
+    private void waitForSdcardConfig(final ConfigStore settings) {
+        for (int attempt = 0; attempt < 120 && !settings.isLoaded(); attempt++) {
+            if (ConfigStore.sdcardConfigReadable()) {
+                settings.reload();
+                Haptics.configure(settings.getHapticBase());
+                return;
+            }
+            try {
+                Thread.sleep(1000L);
+            } catch (InterruptedException e) {
+                return;
+            }
+        }
+        if (!settings.isLoaded()) {
+            Log.w(TAG, "sdcard config never became readable, using fallback default app");
+        }
+    }
+
+    private void decideAndLaunch(ConfigStore settings) {
         /* Nothing configured (fresh install): fall back to Rockbox or stock */
         String defaultApp = settings.getEffectiveDefaultApp(this);
         if (defaultApp == null || ConfigStore.DEFAULT_SELF.equals(defaultApp)) {
             return;
         }
-        // Only auto-launch on a fresh boot. 
+        // Only auto-launch on a fresh boot.
         String bootId = ConfigStore.currentBootId(this);
         String lastBootId = settings.getLastBootId();
         if (!bootId.isEmpty() && bootId.equals(lastBootId)) {
             return;
         }
-        if (!bootId.isEmpty()) {
+        // never persist boot state before the real config was read,
+        // otherwise an unreadable sdcard would be overwritten with defaults
+        if (!bootId.isEmpty() && settings.isLoaded()) {
             settings.setLastBootId(bootId);
         }
-        appController = new AppController(this);
         defaultPackage = defaultApp;
         scheduleLaunchRetry();
     }

@@ -33,8 +33,23 @@ public class ConfigStore {
     private static final String SDCARD_FILE = "/sdcard/.y1helm/config.properties";
 
     private final Properties properties = new Properties();
+    private boolean loaded;
 
     public ConfigStore(Context context) {
+        load();
+    }
+
+    public boolean isLoaded() {
+        return loaded;
+    }
+
+    public static boolean sdcardConfigReadable() {
+        String result = RootShell.exec("test -r \"" + SDCARD_FILE + "\" && echo yes || echo no");
+        return result != null && result.trim().equals("yes");
+    }
+
+    public void reload() {
+        properties.clear();
         load();
     }
 
@@ -43,9 +58,10 @@ public class ConfigStore {
             String content = RootShell.exec("cat \"" + SDCARD_FILE + "\"");
             if (content != null && !content.trim().isEmpty()) {
                 properties.load(new java.io.StringReader(content));
+                loaded = true;
             }
         } catch (Exception e) {
-            // First start: no file yet. Defaults apply
+            // First start or sdcard not mounted yet. Defaults apply
         }
     }
 

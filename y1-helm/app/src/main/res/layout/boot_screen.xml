@@ -27,10 +27,12 @@
         android:textSize="@dimen/text_boot_title"
         android:textStyle="bold" />
 
+
     <View
         android:id="@+id/boot_gap"
         android:layout_width="match_parent"
-        android:layout_height="6dp" />
+        android:layout_height="6dp"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/boot_hint"
@@ -41,8 +43,8 @@
         android:includeFontPadding="false"
         android:maxLines="3"
         android:layout_marginTop="2dp"
-        android:text="@string/boot_hint"
-        android:textColor="@color/text_muted"
-        android:textSize="@dimen/text_boot_body" />
+        android:textColor="@color/text_primary"
+        android:textSize="@dimen/text_boot_body"
+        android:visibility="gone" />
 
 </LinearLayout>

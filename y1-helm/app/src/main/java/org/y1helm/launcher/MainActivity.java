@@ -94,6 +94,7 @@ public class MainActivity extends Activity {
 
     private final android.os.Handler ui = new android.os.Handler();
     private View bootScreen;
+    private android.graphics.drawable.Drawable windowBackground;
     private View bootGap;
     private TextView bootTitle;
     private TextView bootHint;
@@ -267,6 +268,7 @@ public class MainActivity extends Activity {
         listView = (ListView) findViewById(R.id.menu_list);
         banner = (TextView) findViewById(R.id.banner);
         bootScreen = findViewById(R.id.boot_screen);
+        windowBackground = getWindow().getDecorView().getBackground();
         bootGap = findViewById(R.id.boot_gap);
         bootTitle = (TextView) findViewById(R.id.boot_title);
         bootHint = (TextView) findViewById(R.id.boot_hint);
@@ -315,7 +317,7 @@ public class MainActivity extends Activity {
             if (freshBoot && !ConfigStore.DEFAULT_SELF.equals(defaultApp)) {
                 // HelmApplication owns the launch of the default app and
                 // its retries. This activity only shows the card
-        showCard(getString(R.string.boot_starting, labelForPackage(defaultApp)), getString(R.string.boot_hint));
+        showCard(getString(R.string.boot_starting, labelForPackage(defaultApp)), "", false);
                 bootPending = true;
                 return;
             }
@@ -327,6 +329,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        // wait for sdcard to become ready
+        if (!config.isLoaded() && ConfigStore.sdcardConfigReadable()) {
+            config.reload();
+            Haptics.configure(config.getHapticBase());
+            applyTheme();
+        }
         // Another app may have taken the media button receiver away
         remapper.start();
         remapper.setLauncherVisible(true);
@@ -1422,8 +1430,7 @@ public class MainActivity extends Activity {
         }
         actionBusy = true;
         launchLabel = label;
-        showCard(getString(R.string.boot_starting, label), "");
-        launchPending = true;
+        // manual launches show no card; the boot card is only for the default app on boot
         ui.removeCallbacks(launchWatchdog);
         ui.postDelayed(launchWatchdog, 12000L);
         final AppController controller = appController;
@@ -1436,10 +1443,8 @@ public class MainActivity extends Activity {
                     public void run() {
                         actionBusy = false;
                         if (!started) {
-                            hideBootScreen();
                             showBanner(getString(R.string.error_no_app, label));
                         }
-                        // A successful start keeps the card up. 
                     }
                 });
             }
@@ -1448,6 +1453,13 @@ public class MainActivity extends Activity {
 
     private void hideBootScreen() {
         ui.removeCallbacks(launchWatchdog);
+        if (windowBackground != null) {
+            getWindow().getDecorView().setBackgroundDrawable(windowBackground);
+        }
+        android.view.ViewGroup parent = (android.view.ViewGroup) bootScreen.getParent();
+        if (parent != null && parent.getChildCount() > 1) {
+            parent.getChildAt(0).setVisibility(View.VISIBLE);
+        }
         fadeOutCard();
         bootPending = false;
         launchPending = false;
@@ -1459,44 +1471,89 @@ public class MainActivity extends Activity {
     }
 
     private void showCard(String title, String hint) {
-        showCard(title, (CharSequence) hint);
+        showCard(title, (CharSequence) hint, true);
     }
 
     private void showCard(String title, CharSequence hint) {
-        android.graphics.drawable.GradientDrawable cardBg =
-                new android.graphics.drawable.GradientDrawable();
-        cardBg.setColor(bgColor);
-        cardBg.setStroke(2, accent);
-        cardBg.setCornerRadius(dpToPx(6.0f));
-        bootScreen.setBackgroundDrawable(cardBg);
+        showCard(title, hint, true);
+    }
+
+    private void showCard(String title, CharSequence hint, boolean border) {
+        if (border) {
+            // normal card: small centered panel with accent border
+            android.graphics.drawable.GradientDrawable cardBg =
+                    new android.graphics.drawable.GradientDrawable();
+            cardBg.setColor(bgColor);
+            cardBg.setStroke(2, accent);
+            cardBg.setCornerRadius(dpToPx(6.0f));
+            bootScreen.setBackgroundDrawable(cardBg);
+            int padH = (int) dpToPx(6.0f);
+            int padV = (int) dpToPx(8.0f);
+            bootScreen.setPadding(padH, padV, padH, padV);
+            if (bootScreen instanceof android.widget.LinearLayout) {
+                ((android.widget.LinearLayout) bootScreen).setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+            }
+            android.view.ViewGroup.MarginLayoutParams lp =
+                    (android.view.ViewGroup.MarginLayoutParams) bootScreen.getLayoutParams();
+            lp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+            int margin = (int) dpToPx(4.0f);
+            lp.setMargins(margin, 0, margin, 0);
+            bootScreen.setLayoutParams(lp);
+            android.view.ViewGroup parent = (android.view.ViewGroup) bootScreen.getParent();
+            if (parent != null && parent.getChildCount() > 1) {
+                parent.getChildAt(0).setVisibility(View.VISIBLE);
+            }
+        } else {
+            // boot card: full screen black, with a thick black border so no
+            // launcher UI can show at the edges
+            android.graphics.drawable.GradientDrawable blackBg =
+                    new android.graphics.drawable.GradientDrawable();
+            blackBg.setColor(android.graphics.Color.BLACK);
+            blackBg.setStroke((int) dpToPx(8.0f), android.graphics.Color.BLACK);
+            bootScreen.setBackgroundDrawable(blackBg);
+            getWindow().getDecorView().setBackgroundDrawable(
+                    new android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK));
+            bootScreen.setPadding(0, 0, 0, 0);
+            if (bootScreen instanceof android.widget.LinearLayout) {
+                ((android.widget.LinearLayout) bootScreen).setGravity(android.view.Gravity.CENTER);
+            }
+            android.view.ViewGroup.MarginLayoutParams lp =
+                    (android.view.ViewGroup.MarginLayoutParams) bootScreen.getLayoutParams();
+            lp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.height = android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.setMargins(0, 0, 0, 0);
+            bootScreen.setLayoutParams(lp);
+            // make sure no launcher UI shines through at the edges
+            android.view.ViewGroup parent = (android.view.ViewGroup) bootScreen.getParent();
+            if (parent != null && parent.getChildCount() > 1) {
+                parent.getChildAt(0).setVisibility(View.GONE);
+            }
+        }
         if (cardBasePx <= 0f) {
             cardBasePx = bootTitle.getTextSize();
         }
         String hintText = hint == null ? "" : hint.toString();
+        int textColor = border ? accent : android.graphics.Color.WHITE;
         if (hintText.isEmpty()) {
-            // No bottom text -> hide the gap and the title so the
-            // message sits at the top of the card without empty space
+            // No bottom text -> only the title
             bootGap.setVisibility(View.GONE);
-            bootTitle.setVisibility(View.GONE);
-            bootHint.setTextColor(accent);
-            bootHint.setTypeface(Typeface.SANS_SERIF);
-            bootHint.setTextSize(TypedValue.COMPLEX_UNIT_PX,
-                    fitText(title, false, hintBase(), cardTextWidth(), HINT_MAX_LINES));
-            bootHint.setText(title);
+            bootHint.setVisibility(View.GONE);
         } else {
             bootGap.setVisibility(View.VISIBLE);
-            bootTitle.setVisibility(View.VISIBLE);
-            bootTitle.setTextColor(accent);
-            bootTitle.setTypeface(Typeface.DEFAULT_BOLD);
-            bootTitle.setTextSize(TypedValue.COMPLEX_UNIT_PX,
-                    fitText(title, true, cardBasePx, cardTextWidth(), 4));
-            bootTitle.setText(title);
-            bootHint.setTextColor(accent);
+            bootHint.setVisibility(View.VISIBLE);
+            bootHint.setTextColor(textColor);
             bootHint.setTypeface(Typeface.SANS_SERIF);
             bootHint.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                     fitText(hintText, false, hintBase(), cardTextWidth(), HINT_MAX_LINES));
             bootHint.setText(hint);
         }
+        bootTitle.setVisibility(View.VISIBLE);
+        bootTitle.setTextColor(textColor);
+        bootTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        bootTitle.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                fitText(title, true, cardBasePx, cardTextWidth(), 4));
+        bootTitle.setText(title);
         bootScreen.animate().cancel();
         bootScreen.setAlpha(1f);
         bootScreen.bringToFront();

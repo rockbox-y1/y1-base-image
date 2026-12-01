@@ -1,7 +1,7 @@
 # Y1 Base Image
 
 This image contains:
-- [Better-Y](https://github.com/Leska1337/better-Y) - A modification of the Stock Launcher
+- [Better-Y](https://github.com/Leska1337/better-Y) - A modification of the Stock Launcher (and further modified for this image)
 - [Fixes for Airpods](https://github.com/Semy0nBu/y1-airpods-rtpfix/)
 - Y1 Helm - A general purpose launcher that gives access to settings, app installation and button remapping for such apps
 

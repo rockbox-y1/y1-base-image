@@ -100,7 +100,7 @@ jobs:
         apksigner sign --key ../android/y1/platform.pk8 --cert ../android/y1/platform.x509.pem rockbox_unsigned.apk
         cp rockbox_unsigned.apk rockbox.apk
 
-    - name: keep only rockbox.apk, drop the build tree
+    - name: cleanup 
       run: |
         mv rockbox/build/rockbox.apk rockbox.apk
         rm -rf rockbox
@@ -121,21 +121,10 @@ jobs:
 
     - name: bundle ROM
       run: |
-        AUTH="Authorization: Bearer ${{ secrets.Y1_BASE_IMAGE_TOKEN }}"
-        RELEASE_API="https://api.github.com/repos/rockbox-y1/y1-base-image/releases/tags/base"
-
-        fetch_asset() {
-          local name="$1" out="$2"
-          local id
-          id=$(curl -s -H "$AUTH" "$RELEASE_API" | python3 -c "import json,sys; d=json.load(sys.stdin); print(next(a['id'] for a in d['assets'] if a['name']=='$name'))")
-          curl -s -L -H "$AUTH" -H "Accept: application/octet-stream" \
-            "https://api.github.com/repos/rockbox-y1/y1-base-image/releases/assets/$id" -o "$out"
-        }
-
         # Type A
         mkdir base
         cd base
-        fetch_asset rom.zip rom.zip
+        curl "https://github.com/rockbox-y1/y1-base-image/releases/download/base/rom.zip" -o rom.zip
         unzip rom.zip
         mkdir mount_sys
         mkdir mount_user
@@ -191,7 +180,7 @@ jobs:
         # Type B
         mkdir base_type_b
         cd base_type_b
-        fetch_asset rom_type_b.zip rom.zip
+        curl "https://github.com/rockbox-y1/y1-base-image/releases/download/base/rom_type_b.zip" -o rom.zip
         unzip rom.zip
         mkdir mount_sys
         mkdir mount_user

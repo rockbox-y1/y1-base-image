@@ -124,7 +124,7 @@ jobs:
         # Type A
         mkdir base
         cd base
-        curl "https://github.com/rockbox-y1/y1-base-image/releases/download/base/rom.zip" -o rom.zip
+        curl -sfL --retry 3 "https://github.com/rockbox-y1/y1-base-image/releases/download/base/rom.zip" -o rom.zip
         unzip rom.zip
         mkdir mount_sys
         mkdir mount_user
@@ -180,7 +180,7 @@ jobs:
         # Type B
         mkdir base_type_b
         cd base_type_b
-        curl "https://github.com/rockbox-y1/y1-base-image/releases/download/base/rom_type_b.zip" -o rom.zip
+        curl -sfL --retry 3 "https://github.com/rockbox-y1/y1-base-image/releases/download/base/rom_type_b.zip" -o rom.zip
         unzip rom.zip
         mkdir mount_sys
         mkdir mount_user

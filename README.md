@@ -59,7 +59,7 @@ For information how to set up Wi-Fi and Last.fm / ListenBrainz scrobbling, see [
 ### MTKClient
 
 1. Install MTKClient: https://github.com/bkerler/mtkclient
-2. Download the latest Rockbox included firmware (rom.zip) here: https://github.com/rockbox-y1/y1-base-rom/releases/latest 
+2. Download the latest firmware (rom.zip) here: https://github.com/rockbox-y1/y1-base-image/releases/latest 
 3. Unpack the archive:
 ```
 mkdir rom && cd rom
@@ -77,7 +77,7 @@ python ../mtk.py w logo,uboot,bootimg,recovery,android,usrdata logo.bin,lk.bin,b
 
 ### SPFlash Tool
 
-1. Download the latest Rockbox included firmware (rom.zip) here: https://github.com/rockbox-y1/y1-base-rom/releases/latest
+1. Download the latest firmware (rom.zip) here: https://github.com/rockbox-y1/y1-base-image/releases/latest
 2. Unpack the archive
 3. Install SP Flash Tool v5.1904: https://spflashtool.com/download/
 4. Start SP Flash Tool

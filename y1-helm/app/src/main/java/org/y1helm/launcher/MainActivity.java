@@ -10,6 +10,8 @@ import android.content.IntentFilter;
 import android.content.pm.PackageInfo;
 import android.content.res.Resources;
 import android.util.TypedValue;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
@@ -245,6 +247,8 @@ public class MainActivity extends Activity {
         }
     };
 
+    private static final long BOOT_WATCHDOG_MS = 40000L;
+
     /** Clock editor */
     private int editHour;
     private int editMinute;
@@ -317,8 +321,15 @@ public class MainActivity extends Activity {
             if (freshBoot && !ConfigStore.DEFAULT_SELF.equals(defaultApp)) {
                 // HelmApplication owns the launch of the default app and
                 // its retries. This activity only shows the card
-        showCard(getString(R.string.boot_starting, labelForPackage(defaultApp)), "", false);
+                String label = labelForPackage(defaultApp);
+                showCard(getString(R.string.boot_starting, label), "", false);
+                bootTitle.setVisibility(View.GONE);
+                loadBootImage();
                 bootPending = true;
+                launchPending = true;
+                launchLabel = label;
+                ui.removeCallbacks(launchWatchdog);
+                ui.postDelayed(launchWatchdog, BOOT_WATCHDOG_MS);
                 return;
             }
         }
@@ -1470,6 +1481,178 @@ public class MainActivity extends Activity {
         askLabel = null;
     }
 
+    private static final String BOOTANIMATION_ZIP = "/system/media/bootanimation.zip";
+
+    private void loadBootImage() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                Bitmap frame = lastBootanimationFrame();
+                if (frame == null) {
+                    return;
+                }
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (bootPending && bootScreen.getVisibility() == View.VISIBLE) {
+                            int vw = bootScreen.getWidth();
+                            int vh = bootScreen.getHeight();
+                            if (vw <= 0 || vh <= 0) {
+                                android.view.Display display =
+                                        getWindowManager().getDefaultDisplay();
+                                vw = display.getWidth();
+                                vh = display.getHeight();
+                            }
+                            Bitmap bmp = frame;
+                            if (vw > 0 && vh > 0) {
+                                float scale = Math.max(vw / (float) bmp.getWidth(),
+                                        vh / (float) bmp.getHeight());
+                                int sw = Math.max(vw, (int) Math.ceil(bmp.getWidth() * scale));
+                                int sh = Math.max(vh, (int) Math.ceil(bmp.getHeight() * scale));
+                                if (sw != bmp.getWidth() || sh != bmp.getHeight()) {
+                                    Bitmap scaled = Bitmap.createScaledBitmap(bmp, sw, sh, false);
+                                    if (scaled != null) {
+                                        bmp = scaled;
+                                    }
+                                }
+                            }
+                            android.graphics.drawable.BitmapDrawable bg =
+                                    new android.graphics.drawable.BitmapDrawable(getResources(), bmp);
+                            bg.setGravity(android.view.Gravity.CENTER);
+                            bootScreen.setBackgroundDrawable(bg);
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private static Bitmap lastBootanimationFrame() {
+        java.util.zip.ZipFile zip = null;
+        try {
+            zip = new java.util.zip.ZipFile(BOOTANIMATION_ZIP);
+            java.util.List<String> frames = new ArrayList<String>();
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                String name = entries.nextElement().getName();
+                String lower = name.toLowerCase();
+                if (lower.endsWith(".jpg") || lower.endsWith(".png")) {
+                    frames.add(name);
+                }
+            }
+            if (frames.isEmpty()) {
+                return null;
+            }
+            String lastPart = lastBootanimationPart(zip);
+            if (lastPart != null) {
+                java.util.List<String> partFrames = new ArrayList<String>();
+                String prefix = lastPart.endsWith("/") ? lastPart : lastPart + "/";
+                for (String name : frames) {
+                    if (name.startsWith(prefix)) {
+                        partFrames.add(name);
+                    }
+                }
+                if (!partFrames.isEmpty()) {
+                    frames = partFrames;
+                }
+            }
+            java.util.Collections.sort(frames, new java.util.Comparator<String>() {
+                @Override
+                public int compare(String a, String b) {
+                    return compareFrameNames(a, b);
+                }
+            });
+            java.io.InputStream in = zip.getInputStream(zip.getEntry(frames.get(frames.size() - 1)));
+            try {
+                // match last animation frame in size etc
+                BitmapFactory.Options opts = new BitmapFactory.Options();
+                opts.inScaled = false;
+                return BitmapFactory.decodeStream(in, null, opts);
+            } finally {
+                in.close();
+            }
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (zip != null) {
+                try {
+                    zip.close();
+                } catch (Exception ignored) {
+                }
+            }
+        }
+    }
+
+    /** The last part directory in desc.txt play order, or null */
+    private static String lastBootanimationPart(java.util.zip.ZipFile zip) {
+        try {
+            java.util.zip.ZipEntry desc = zip.getEntry("desc.txt");
+            if (desc == null) {
+                return null;
+            }
+            java.io.InputStream in = zip.getInputStream(desc);
+            String text;
+            try {
+                java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                }
+                text = new String(out.toByteArray(), "UTF-8");
+            } finally {
+                in.close();
+            }
+            String last = null;
+            for (String line : text.split("\\r?\\n")) {
+                line = line.trim();
+                if (line.startsWith("p ")) {
+                    String[] fields = line.split("\\s+");
+                    if (fields.length >= 4) {
+                        last = fields[fields.length - 1];
+                    }
+                }
+            }
+            return last;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static int compareFrameNames(String a, String b) {
+        java.util.List<Long> na = frameNumbers(a);
+        java.util.List<Long> nb = frameNumbers(b);
+        int len = Math.min(na.size(), nb.size());
+        for (int i = 0; i < len; i++) {
+            int cmp = na.get(i).compareTo(nb.get(i));
+            if (cmp != 0) {
+                return cmp;
+            }
+        }
+        if (na.size() != nb.size()) {
+            return na.size() - nb.size();
+        }
+        return a.compareTo(b);
+    }
+
+    private static java.util.List<Long> frameNumbers(String name) {
+        java.util.List<Long> numbers = new ArrayList<Long>();
+        StringBuilder current = new StringBuilder();
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (c >= '0' && c <= '9') {
+                current.append(c);
+            } else if (current.length() > 0) {
+                numbers.add(Long.valueOf(current.toString()));
+                current.setLength(0);
+            }
+        }
+        if (current.length() > 0) {
+            numbers.add(Long.valueOf(current.toString()));
+        }
+        return numbers;
+    }
+
     private void showCard(String title, String hint) {
         showCard(title, (CharSequence) hint, true);
     }
@@ -2310,6 +2493,11 @@ public class MainActivity extends Activity {
         if (WakeGuard.holds(event.getKeyCode(), event.getAction())) {
             return true;
         }
+        if (bootPending && bootScreen.getVisibility() == View.VISIBLE) {
+            // The boot card waits for the default app launch, no button
+            // may cancel or interfere with that launch
+            return true;
+        }
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             // Any button press takes a timed banner down at once
             if (bannerTimed) {
@@ -2350,11 +2538,6 @@ public class MainActivity extends Activity {
         if (bootScreen.getVisibility() == View.VISIBLE) {
             if (askMode != ASK_NONE) {
                 return answerAsk(keyCode);
-            }
-            if (bootPending) {
-                // Any button cancels the startup, hat key does nothing else
-                hideBootScreen();
-                return true;
             }
             if (launchPending) {
                 // The loading card waits for the app, no button leaves it early

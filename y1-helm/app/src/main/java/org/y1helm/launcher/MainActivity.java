@@ -1240,8 +1240,11 @@ public class MainActivity extends Activity {
                 startScrobbleUploadWithCard();
                 break;
             case MenuItem.TYPE_SET_SCROBBLE_SCHEDULE:
+            case MenuItem.TYPE_SET_SCROBBLE_MIN_PLAY:
             case MenuItem.TYPE_SCROBBLE_DIR:
-            case MenuItem.TYPE_SCROBBLE_DIR_UP: {
+            case MenuItem.TYPE_SCROBBLE_DIR_UP:
+            case MenuItem.TYPE_SCROBBLE_TOGGLE_EXCLUDE:
+            case MenuItem.TYPE_SCROBBLE_CLEAR_EXCLUDES: {
                 MenuScreen top = stack.peek();
                 if (top != null && plugins.activate(item, top.menuId)) {
                     if (item.type == MenuItem.TYPE_SCROBBLE_DIR
@@ -1249,6 +1252,16 @@ public class MainActivity extends Activity {
                         MenuScreen picker = buildScreen(top.menuId);
                         decorate(picker);
                         stack.push(picker);
+                        render();
+                    } else if (item.type == MenuItem.TYPE_SCROBBLE_TOGGLE_EXCLUDE
+                            || item.type == MenuItem.TYPE_SCROBBLE_CLEAR_EXCLUDES) {
+                        // excluded folders changed, so this screen has to be redrawn
+                        MenuScreen fresh = buildScreen(top.menuId);
+                        int last = Math.max(0, fresh.items.size() - 1);
+                        fresh.selected = Math.min(top.selected, last);
+                        decorate(fresh);
+                        stack.pop();
+                        stack.push(fresh);
                         render();
                     } else {
                         decorate(stack.peek());
@@ -2110,13 +2123,6 @@ public class MainActivity extends Activity {
         return dp * getResources().getDisplayMetrics().density;
     }
 
-    private int listWidth() {
-        if (listView.getWidth() > 0) {
-            return listView.getWidth();
-        }
-        return getResources().getDisplayMetrics().widthPixels;
-    }
-
     /** Show a message as a centered card, the same style as the update prompt */
     private void showBanner(String message) {
         if (askMode != ASK_NONE) {
@@ -2309,45 +2315,8 @@ public class MainActivity extends Activity {
 
         void setScreen(MenuScreen screen) {
             this.screen = screen;
-            labelPx = fitLabels(screen, listWidth());
+            labelPx = getResources().getDimension(R.dimen.text_label);
             notifyDataSetChanged();
-        }
-
-        /** The widest label of a screen sets the size of every row on that screen */
-        private float fitLabels(MenuScreen target, int width) {
-            Resources res = getResources();
-            float base = res.getDimension(R.dimen.text_label);
-            if (target == null || target.items.isEmpty() || width <= 0) {
-                return base;
-            }
-            float free = width
-                    - res.getDimension(R.dimen.side_margin) * 2
-                    - res.getDimension(R.dimen.row_label_gap);
-            if (target.iconSlotReserved) {
-                free -= res.getDimension(R.dimen.icon_size)
-                        + res.getDimension(R.dimen.row_icon_gap);
-            }
-            float markerWidth = res.getDimension(R.dimen.marker_size);
-            float size = base;
-            for (MenuItem item : target.items) {
-                float room = free;
-                if (item.value != null) {
-                    room -= res.getDimension(R.dimen.row_value_gap);
-                    room -= Math.min(
-                            measureText(item.value, false,
-                                    res.getDimension(R.dimen.text_value)),
-                            res.getDimension(R.dimen.value_max_width));
-                }
-                if (item.marker != MenuItem.MARKER_NONE) {
-                    room -= markerWidth;
-                }
-                float need = measureText(item.label, true, base);
-                if (need > room && room > 0f) {
-                    size = Math.min(size, base * room / need * 0.98f);
-                }
-            }
-            float floor = spToPx(16.0f);
-            return size < floor ? floor : size;
         }
 
         @Override
@@ -2388,7 +2357,7 @@ public class MainActivity extends Activity {
             boolean alwaysBold = MENU_ALL_APPS.equals(screen.menuId)
                     && item.type == MenuItem.TYPE_OPEN
                     && MENU_INSTALL.equals(item.payload);
-            label.setTypeface(selected || alwaysBold ? Typeface.DEFAULT_BOLD : Typeface.SANS_SERIF);
+            label.setTypeface(selected || alwaysBold || item.bold ? Typeface.DEFAULT_BOLD : Typeface.SANS_SERIF);
             label.setTextColor(selected ? selFg : labelOff);
             label.setTextSize(TypedValue.COMPLEX_UNIT_PX, labelPx);
             label.setText(item.label);

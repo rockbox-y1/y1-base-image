@@ -15,6 +15,9 @@ public class MenuScreen {
     /** True when the rows of this screen keep the room for a leading glyph */
     public boolean iconSlotReserved = true;
 
+    /** Rows below this index can never be selected (e.g. the current-folder header row) */
+    public int minSelectable = 0;
+
     public MenuScreen(String title, int titleIconRes) {
         this(title, titleIconRes, new ArrayList<MenuItem>());
     }
@@ -33,12 +36,19 @@ public class MenuScreen {
         return items.get(selected);
     }
 
-    /** Keep the selection inside the list and wrap around */
+    /** Keep the selection inside the list and wrap around, skipping rows below minSelectable */
     public void move(int delta) {
         if (items.isEmpty()) {
             return;
         }
         int size = items.size();
+        if (size <= minSelectable) {
+            selected = 0;
+            return;
+        }
         selected = ((selected + delta) % size + size) % size;
+        if (selected < minSelectable) {
+            selected = delta >= 0 ? minSelectable : size - 1;
+        }
     }
 }

@@ -14,6 +14,7 @@ import org.y1helm.launcher.WifiControl;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** Rockbox scrobbler plugin */
@@ -22,6 +23,10 @@ public class ScrobblerPlugin implements HelmPlugin {
     public static final String MENU_SCROBBLER = "scrobbler";
     public static final String MENU_SCROBBLE_SCHEDULE = "scrobble_schedule";
     public static final String MENU_SCROBBLE_PICKER = "scrobble_picker";
+    public static final String MENU_SCROBBLE_EXCLUDES = "scrobble_excludes";
+    public static final String MENU_SCROBBLE_MIN_PLAY = "scrobble_min_play";
+
+    private static final String PICKER_ROOT = "/sdcard";
 
     private static final int NO_ICON = 0;
 
@@ -68,7 +73,9 @@ public class ScrobblerPlugin implements HelmPlugin {
     public boolean ownsMenu(String menuId) {
         return MENU_SCROBBLER.equals(menuId)
                 || MENU_SCROBBLE_SCHEDULE.equals(menuId)
-                || MENU_SCROBBLE_PICKER.equals(menuId);
+                || MENU_SCROBBLE_PICKER.equals(menuId)
+                || MENU_SCROBBLE_EXCLUDES.equals(menuId)
+                || MENU_SCROBBLE_MIN_PLAY.equals(menuId);
     }
 
     @Override
@@ -79,13 +86,23 @@ public class ScrobblerPlugin implements HelmPlugin {
         if (MENU_SCROBBLE_PICKER.equals(menuId)) {
             return buildPickerScreen();
         }
+        if (MENU_SCROBBLE_EXCLUDES.equals(menuId)) {
+            return buildExcludesScreen();
+        }
+        if (MENU_SCROBBLE_MIN_PLAY.equals(menuId)) {
+            return buildMinPlayScreen();
+        }
         List<MenuItem> inlined_buildScrobblerScreen_items_0 = new ArrayList<MenuItem>();
         inlined_buildScrobblerScreen_items_0.add(new MenuItem(MenuItem.TYPE_SCROBBLE_UPLOAD, null,
         context.getString(R.string.menu_scrobble_upload), R.drawable.ic_update));
         inlined_buildScrobblerScreen_items_0.add(new MenuItem(MenuItem.TYPE_OPEN, MENU_SCROBBLE_SCHEDULE,
         context.getString(R.string.menu_scrobble_schedule), R.drawable.ic_clock));
+        inlined_buildScrobblerScreen_items_0.add(new MenuItem(MenuItem.TYPE_OPEN, MENU_SCROBBLE_MIN_PLAY,
+        context.getString(R.string.menu_scrobble_min_play), R.drawable.ic_stopwatch));
         inlined_buildScrobblerScreen_items_0.add(new MenuItem(MenuItem.TYPE_OPEN, MENU_SCROBBLE_PICKER,
         context.getString(R.string.menu_scrobble_excludes), R.drawable.ic_apps));
+        inlined_buildScrobblerScreen_items_0.add(new MenuItem(MenuItem.TYPE_OPEN, MENU_SCROBBLE_EXCLUDES,
+        context.getString(R.string.menu_scrobble_excluded_paths), R.drawable.ic_trash));
         MenuScreen inlined_buildScrobblerScreen_screen_0 = new MenuScreen(context.getString(R.string.title_scrobbler),
         R.drawable.ic_note, inlined_buildScrobblerScreen_items_0);
         inlined_buildScrobblerScreen_screen_0.menuId = MENU_SCROBBLER;
@@ -110,15 +127,41 @@ public class ScrobblerPlugin implements HelmPlugin {
         return screen;
     }
 
-    private MenuScreen buildPickerScreen() {
-        String dir = pickerDir == null ? "/sdcard" : pickerDir;
+    private MenuScreen buildMinPlayScreen() {
+        String[] values = context.getResources().getStringArray(R.array.scrobble_min_play_values);
+        String[] labels = context.getResources().getStringArray(R.array.scrobble_min_play_labels);
         List<MenuItem> items = new ArrayList<MenuItem>();
-        items.add(new MenuItem(MenuItem.TYPE_TEXT, "dir", dir, NO_ICON));
-        if (!"/sdcard".equals(dir) && !"/".equals(dir)) {
+        for (int i = 0; i < values.length; i++) {
+            items.add(new MenuItem(MenuItem.TYPE_SET_SCROBBLE_MIN_PLAY,
+                    values[i], labels[i], NO_ICON));
+        }
+        MenuScreen screen = new MenuScreen(context.getString(R.string.title_scrobble_min_play),
+                R.drawable.ic_stopwatch, items);
+        screen.menuId = MENU_SCROBBLE_MIN_PLAY;
+        screen.iconSlotReserved = false;
+        screen.selected = indexOfPayload(screen.items,
+                String.valueOf(config.getScrobbleMinPlaySeconds()));
+        return screen;
+    }
+
+    private MenuScreen buildPickerScreen() {
+        String dir = pickerDir == null ? PICKER_ROOT : pickerDir;
+        List<MenuItem> items = new ArrayList<MenuItem>();
+        MenuItem dirRow = new MenuItem(MenuItem.TYPE_TEXT, "dir", "> " + dir, NO_ICON);
+        dirRow.bold = true;
+        items.add(dirRow);
+        if (!PICKER_ROOT.equals(dir) && !"/".equals(dir)) {
             int cut = dir.lastIndexOf('/');
             String parent = cut <= 0 ? "/" : dir.substring(0, cut);
-            items.add(new MenuItem(MenuItem.TYPE_SCROBBLE_DIR_UP, parent,
-                    context.getString(R.string.scrobble_dir_up), NO_ICON));
+            MenuItem upRow = new MenuItem(MenuItem.TYPE_SCROBBLE_DIR_UP, parent,
+                    context.getString(R.string.scrobble_dir_up), NO_ICON);
+            upRow.bold = true;
+            items.add(upRow);
+            // One visible row toggles the exclusion of the folder being browsed
+            MenuItem toggleRow = new MenuItem(MenuItem.TYPE_SCROBBLE_TOGGLE_EXCLUDE, dir,
+                    context.getString(R.string.scrobble_exclude_this), NO_ICON);
+            toggleRow.bold = true;
+            items.add(toggleRow);
         }
         List<String> children = listSubdirs(dir);
         for (String child : children) {
@@ -134,27 +177,74 @@ public class ScrobblerPlugin implements HelmPlugin {
                 R.drawable.ic_apps, items);
         screen.menuId = MENU_SCROBBLE_PICKER;
         screen.iconSlotReserved = false;
+        // the current-folder row is a header
+        screen.minSelectable = 1;
+        screen.selected = items.size() > 1 ? 1 : 0;
+        return screen;
+    }
+
+    /** List of all excluded folders  */
+    private MenuScreen buildExcludesScreen() {
+        List<String> excluded = config.getScrobbleExcludes();
+        List<MenuItem> items = new ArrayList<MenuItem>();
+        if (excluded.isEmpty()) {
+            items.add(new MenuItem(MenuItem.TYPE_TEXT, null,
+                    context.getString(R.string.scrobble_excluded_empty), NO_ICON));
+        } else {
+            items.add(new MenuItem(MenuItem.TYPE_TEXT, "hint",
+                    context.getString(R.string.scrobble_excluded_hint), NO_ICON));
+            for (String path : excluded) {
+                items.add(new MenuItem(MenuItem.TYPE_SCROBBLE_TOGGLE_EXCLUDE, path, path, NO_ICON));
+            }
+            items.add(new MenuItem(MenuItem.TYPE_SCROBBLE_CLEAR_EXCLUDES, null,
+                    context.getString(R.string.scrobble_exclude_clear), NO_ICON));
+        }
+        MenuScreen screen = new MenuScreen(context.getString(R.string.title_scrobble_excluded),
+                R.drawable.ic_trash, items);
+        screen.menuId = MENU_SCROBBLE_EXCLUDES;
+        screen.iconSlotReserved = false;
         return screen;
     }
 
     @Override
     public void decorate(MenuScreen screen) {
+        List<String> excluded = config.getScrobbleExcludes();
         for (MenuItem item : screen.items) {
             item.value = null;
             item.marker = MenuItem.MARKER_NONE;
             if (item.type == MenuItem.TYPE_OPEN && MENU_SCROBBLE_SCHEDULE.equals(item.payload)) {
                 item.value = formatScrobbleSchedule(config.getScrobbleSchedule());
                 item.marker = MenuItem.MARKER_ARROW;
+            } else if (item.type == MenuItem.TYPE_OPEN && MENU_SCROBBLE_MIN_PLAY.equals(item.payload)) {
+                item.value = formatScrobbleMinPlay(config.getScrobbleMinPlaySeconds());
+                item.marker = MenuItem.MARKER_ARROW;
+            } else if (item.type == MenuItem.TYPE_OPEN && MENU_SCROBBLE_EXCLUDES.equals(item.payload)) {
+                item.value = "(" + excluded.size() + ")";
+                item.marker = MenuItem.MARKER_ARROW;
             } else if (item.type == MenuItem.TYPE_SCROBBLE_UPLOAD) {
                 if (uploadBusy) {
                     item.value = (uploadDone + " / " + uploadTotal);
                 }
             } else if (item.type == MenuItem.TYPE_SCROBBLE_DIR) {
-                if (config.getScrobbleExcludes().contains(item.payload)) {
+                if (excluded.contains(item.payload)) {
                     item.marker = MenuItem.MARKER_CHECK;
+                }
+            } else if (item.type == MenuItem.TYPE_SCROBBLE_TOGGLE_EXCLUDE) {
+                if (excluded.contains(item.payload)) {
+                    item.marker = MenuItem.MARKER_CHECK;
+                    // In the browser the row acts on the browsed folder itself
+                    if (MENU_SCROBBLE_PICKER.equals(screen.menuId)) {
+                        item.label = context.getString(R.string.scrobble_include_this);
+                    }
+                } else if (MENU_SCROBBLE_PICKER.equals(screen.menuId)) {
+                    item.label = context.getString(R.string.scrobble_exclude_this);
                 }
             } else if (item.type == MenuItem.TYPE_SET_SCROBBLE_SCHEDULE) {
                 if (item.payload.equals(String.valueOf(config.getScrobbleSchedule()))) {
+                    item.marker = MenuItem.MARKER_CHECK;
+                }
+            } else if (item.type == MenuItem.TYPE_SET_SCROBBLE_MIN_PLAY) {
+                if (item.payload.equals(String.valueOf(config.getScrobbleMinPlaySeconds()))) {
                     item.marker = MenuItem.MARKER_CHECK;
                 }
             }
@@ -175,13 +265,36 @@ public class ScrobblerPlugin implements HelmPlugin {
                 config.setScrobbleSchedule(interval);
                 ScrobbleScheduler.arm(context);
                 return true;
+            case MenuItem.TYPE_SET_SCROBBLE_MIN_PLAY:
+                config.setScrobbleMinPlaySeconds(Integer.parseInt(item.payload));
+                return true;
             case MenuItem.TYPE_SCROBBLE_DIR:
             case MenuItem.TYPE_SCROBBLE_DIR_UP:
                 pickerDir = item.payload;
                 return true;
+            case MenuItem.TYPE_SCROBBLE_TOGGLE_EXCLUDE:
+                toggleExclude(item.payload);
+                return true;
+            case MenuItem.TYPE_SCROBBLE_CLEAR_EXCLUDES:
+                config.setScrobbleExcludes(new ArrayList<String>());
+                return true;
             default:
                 return false;
         }
+    }
+
+    /** Add the path to the exclusion list, or remove it when it is already there */
+    private void toggleExclude(String path) {
+        if (path == null || path.isEmpty()) {
+            return;
+        }
+        List<String> excluded = new ArrayList<String>(config.getScrobbleExcludes());
+        if (excluded.contains(path)) {
+            excluded.remove(path);
+        } else {
+            excluded.add(path);
+        }
+        config.setScrobbleExcludes(excluded);
     }
 
     @Override
@@ -196,13 +309,7 @@ public class ScrobblerPlugin implements HelmPlugin {
                 if (row == null || row.type != MenuItem.TYPE_SCROBBLE_DIR) {
                     return;
                 }
-                List<String> excluded = new ArrayList<String>(config.getScrobbleExcludes());
-                if (excluded.contains(row.payload)) {
-                    excluded.remove(row.payload);
-                } else {
-                    excluded.add(row.payload);
-                }
-                config.setScrobbleExcludes(excluded);
+                toggleExclude(row.payload);
             }
         };
     }
@@ -217,7 +324,7 @@ public class ScrobblerPlugin implements HelmPlugin {
         this.uploadCallback = callback;
     }
 
-    /** Subdirectories of one folder, sorted by name, with root fallback */
+    /** Subdirectories of one folder, sorted by path, with root fallback */
     private static List<String> listSubdirs(String dir) {
         List<String> out = new ArrayList<String>();
         String base = dir.endsWith("/") && dir.length() > 1
@@ -230,11 +337,18 @@ public class ScrobblerPlugin implements HelmPlugin {
                         out.add(file.getAbsolutePath());
                     }
                 }
-                return out;
+            } else {
+                listSubdirsViaRoot(base, out);
             }
         } catch (SecurityException denied) {
             // Fall through to the root listing below
+            listSubdirsViaRoot(base, out);
         }
+        Collections.sort(out);
+        return out;
+    }
+
+    private static void listSubdirsViaRoot(String base, List<String> out) {
         String output = RootShell.exec("find \"" + base + "/\" -maxdepth 1 -type d");
         if (output != null) {
             for (String line : output.split("\n")) {
@@ -247,7 +361,6 @@ public class ScrobblerPlugin implements HelmPlugin {
                 }
             }
         }
-        return out;
     }
 
     private String formatScrobbleSchedule(int seconds) {
@@ -259,6 +372,17 @@ public class ScrobblerPlugin implements HelmPlugin {
             }
         }
         return context.getString(R.string.scrobble_schedule_off);
+    }
+
+    private String formatScrobbleMinPlay(int seconds) {
+        String[] values = context.getResources().getStringArray(R.array.scrobble_min_play_values);
+        String[] labels = context.getResources().getStringArray(R.array.scrobble_min_play_labels);
+        for (int i = 0; i < values.length && i < labels.length; i++) {
+            if (Integer.parseInt(values[i]) == seconds) {
+                return labels[i];
+            }
+        }
+        return context.getString(R.string.scrobble_min_play_off);
     }
 
     private static int indexOfPayload(List<MenuItem> items, String payload) {

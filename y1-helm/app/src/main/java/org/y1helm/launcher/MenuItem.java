@@ -29,6 +29,9 @@ public class MenuItem {
     public static final int TYPE_SET_SCROBBLE_SCHEDULE = 41;
     public static final int TYPE_SCROBBLE_DIR = 42;
     public static final int TYPE_SCROBBLE_DIR_UP = 43;
+    public static final int TYPE_SCROBBLE_TOGGLE_EXCLUDE = 45;
+    public static final int TYPE_SCROBBLE_CLEAR_EXCLUDES = 46;
+    public static final int TYPE_SET_SCROBBLE_MIN_PLAY = 47;
 
     public static final int TYPE_SET_THEME = 44;
 
@@ -42,6 +45,8 @@ public class MenuItem {
     public String value;
     public int iconRes;
     public int marker = MARKER_NONE;
+    /** Render the label bold even when the row is not selected */
+    public boolean bold = false;
 
     public MenuItem(int type, String payload, String label) {
         this(type, payload, label, 0);

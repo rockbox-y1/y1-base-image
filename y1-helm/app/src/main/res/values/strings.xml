@@ -35,6 +35,13 @@
     <string name="title_scrobble_picker">Exclude Paths</string>
     <string name="scrobble_dir_up">..</string>
     <string name="scrobble_dir_empty">No folders here</string>
+    <string name="menu_scrobble_excluded_paths">Excluded Paths</string>
+    <string name="title_scrobble_excluded">Excluded Paths</string>
+    <string name="scrobble_exclude_this">Exclude this folder</string>
+    <string name="scrobble_include_this">Include this folder</string>
+    <string name="scrobble_excluded_empty">No excluded paths</string>
+    <string name="scrobble_exclude_clear">Remove all exclusions</string>
+    <string name="scrobble_excluded_hint">Select a path to remove it</string>
     <string name="wifi_on">On</string>
     <string name="wifi_off">Off</string>
     <string name="wifi_unavailable">No WiFi</string>
@@ -183,6 +190,30 @@
         <item>30 min</item>
         <item>1 h</item>
         <item>1 day</item>
+    </string-array>
+
+    <string name="menu_scrobble_min_play">Min. play time</string>
+    <string name="title_scrobble_min_play">Min. play time</string>
+    <string name="scrobble_min_play_off">Off</string>
+
+    <string-array name="scrobble_min_play_values">
+        <item>0</item>
+        <item>5</item>
+        <item>15</item>
+        <item>30</item>
+        <item>60</item>
+        <item>180</item>
+        <item>-1</item>
+    </string-array>
+
+    <string-array name="scrobble_min_play_labels">
+        <item>Off</item>
+        <item>5 s</item>
+        <item>15 s</item>
+        <item>30 s</item>
+        <item>1 min</item>
+        <item>3 min</item>
+        <item>Full song</item>
     </string-array>
 
     <string name="update_preparing">Reading update.zip</string>

@@ -40,6 +40,7 @@ public class ScrobbleUploader {
     private static class Entry {
         String path;
         long timestamp;
+        long playedMs;
         long lengthMs;
         String artist;
         String album;
@@ -82,7 +83,21 @@ public class ScrobbleUploader {
     public Result uploadNew() {
         Result result = new Result();
         long marker = store.getScrobbleLastUploaded();
-        List<Entry> pending = readPending(marker);
+        // filter scrobbles first (play time/excluded folders),
+        // then calculate number of scrobbles
+        List<Entry> pending = new ArrayList<Entry>();
+        int minPlaySeconds = store.getScrobbleMinPlaySeconds();
+        for (Entry entry : readPending(marker)) {
+            if (isExcluded(entry.path)) {
+                Log.d(TAG, "skip excluded " + entry.path);
+                result.skipped++;
+            } else if (!countsAsScrobble(entry, minPlaySeconds)) {
+                Log.d(TAG, "skip short play " + entry.playedMs + "ms/" + entry.lengthMs + "ms " + entry.path);
+                result.skipped++;
+            } else {
+                pending.add(entry);
+            }
+        }
         result.total = pending.size();
         Log.d(TAG, "playback log holds " + result.total + " new entries");
         if (progressListener != null) {
@@ -126,14 +141,6 @@ public class ScrobbleUploader {
             }
             long newestHandled = marker;
             for (Entry entry : pending) {
-                if (isExcluded(entry.path)) {
-                    Log.d(TAG, "skip excluded " + entry.path);
-                    result.skipped++;
-                    if (entry.timestamp > newestHandled) {
-                        newestHandled = entry.timestamp;
-                    }
-                    continue;
-                }
                 readMetadata(entry);
                 // One attempt plus up to three retries while the wifi is still up, so a single hiccup does not fail the entry
                 boolean ok = false;
@@ -236,6 +243,7 @@ public class ScrobbleUploader {
         try {
             Entry entry = new Entry();
             entry.timestamp = Long.parseLong(fields[0].trim());
+            entry.playedMs = Long.parseLong(fields[1].trim());
             entry.lengthMs = Long.parseLong(fields[2].trim());
             entry.path = fields[3].trim();
             return entry;
@@ -301,14 +309,32 @@ public class ScrobbleUploader {
         }
     }
 
-    /** True when the path starts with one of the excluded folders, for example /sdcard/Audiobooks */
+    /** True when the path is one of the excluded folders or inside one */
     private boolean isExcluded(String path) {
         for (String prefix : store.getScrobbleExcludes()) {
-            if (path.startsWith(prefix)) {
+            if (path.equals(prefix) || path.startsWith(prefix + "/")) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** minPlaySeconds:
+     *   - 0 = every play counts
+     *   - -1 = the full song must have played
+     *   - >0 = minimum play time to count */
+    private static boolean countsAsScrobble(Entry entry, int minPlaySeconds) {
+        if (minPlaySeconds == 0) {
+            return true;
+        }
+        if (minPlaySeconds < 0) {
+            return entry.playedMs >= entry.lengthMs;
+        }
+        long minMs = minPlaySeconds * 1000L;
+        if (entry.lengthMs <= minMs) {
+            return true;
+        }
+        return entry.playedMs >= minMs;
     }
 
     // ---  Last.fm protocol ---

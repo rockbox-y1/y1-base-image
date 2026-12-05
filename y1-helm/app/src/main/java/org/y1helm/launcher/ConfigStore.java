@@ -22,6 +22,7 @@ public class ConfigStore {
     private static final String SCROBBLE_SCHEDULE = "scrobble.schedule";
     private static final String SCROBBLE_LAST_UPLOADED = "scrobble.last_uploaded";
     private static final String SCROBBLE_EXCLUDES = "scrobble.excludes";
+    private static final String SCROBBLE_MIN_PLAY_SECONDS = "scrobble.min_play_seconds";
 
     private static final String THEME = "theme";
     private static final String LAST_BOOT_ID = "last_boot_id";
@@ -151,6 +152,25 @@ public class ConfigStore {
         save();
     }
 
+    /** Minimum play time in seconds for a log entry to count */
+    public int getScrobbleMinPlaySeconds() {
+        String raw = properties.getProperty(SCROBBLE_MIN_PLAY_SECONDS);
+        if (raw == null) {
+            return 0;
+        }
+        try {
+            int value = Integer.parseInt(raw.trim());
+            return value < 0 ? -1 : value;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    public void setScrobbleMinPlaySeconds(int seconds) {
+        properties.setProperty(SCROBBLE_MIN_PLAY_SECONDS, String.valueOf(Math.max(-1, seconds)));
+        save();
+    }
+
     public long getScrobbleLastUploaded() {
         String raw = properties.getProperty(SCROBBLE_LAST_UPLOADED);
         if (raw == null) {
@@ -183,9 +203,22 @@ public class ConfigStore {
     }
 
     public void setScrobbleExcludes(List<String> paths) {
-        StringBuilder joined = new StringBuilder();
+        java.util.LinkedHashSet<String> unique = new java.util.LinkedHashSet<String>();
         for (String path : paths) {
-            joined.append(path).append('\n');
+            if (path == null) {
+                continue;
+            }
+            String normalized = path.trim();
+            while (normalized.length() > 1 && normalized.endsWith("/")) {
+                normalized = normalized.substring(0, normalized.length() - 1);
+            }
+            if (!normalized.isEmpty()) {
+                unique.add(normalized);
+            }
+        }
+        StringBuilder joined = new StringBuilder();
+        for (String normalized : unique) {
+            joined.append(normalized).append('\n');
         }
         properties.setProperty(SCROBBLE_EXCLUDES, joined.toString());
         save();

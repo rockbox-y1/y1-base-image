@@ -314,10 +314,8 @@ public class MainActivity extends Activity {
         if (!bootHandled) {
             bootHandled = true;
             String defaultApp = config.getEffectiveDefaultApp(this);
-            // Only show the boot card on a fresh boot, matching the launch decision in HelmApplication. 
-            String bootId = ConfigStore.currentBootId(this);
-            String lastBootId = config.getLastBootId();
-            boolean freshBoot = bootId.isEmpty() || !bootId.equals(lastBootId);
+            // Only show the boot card on a fresh boot, matching the launch decision in HelmApplication.
+            boolean freshBoot = HelmApplication.freshBootAtStart;
             if (freshBoot && !ConfigStore.DEFAULT_SELF.equals(defaultApp)) {
                 // HelmApplication owns the launch of the default app and
                 // its retries. This activity only shows the card

@@ -23,9 +23,14 @@ public class HelmApplication extends Application {
                 }
             });
 
-    /** Delays between the launch checks (unless first launch, happens with 0 delay) */
-    private static final long[] RETRY_DELAYS_MS =
-            {500L, 1000L, 2000L, 3000L, 5000L, 5000L, 5000L};
+    private static final long LAUNCH_WATCH_MS = 120000L;
+    private static final long LAUNCH_CHECK_MS = 2000L;
+
+    private static final long BOOT_SETTLE_MAX_MS = 30000L;
+    private static final long BOOT_SETTLE_POLL_MS = 500L;
+    private static final long BOOT_SETTLE_QUIET_MS = 2000L;
+
+    public static volatile boolean freshBootAtStart = true;
 
     private AppController appController;
     private String defaultPackage;
@@ -34,6 +39,8 @@ public class HelmApplication extends Application {
     public void onCreate() {
         super.onCreate();
         ConfigStore settings = new ConfigStore(this);
+        String bootId = ConfigStore.currentBootId(this);
+        freshBootAtStart = bootId.isEmpty() || !bootId.equals(settings.getLastBootId());
         Haptics.configure(settings.getHapticBase());
 
         ButtonRemapper.get(this).start();
@@ -44,6 +51,8 @@ public class HelmApplication extends Application {
             @Override
             public void run() {
                 try {
+                    waitForBootCompleted();
+                    settleAfterBoot();
                     waitForSdcardConfig(settings);
                     decideAndLaunch(settings);
                 } catch (Exception e) {
@@ -51,6 +60,60 @@ public class HelmApplication extends Application {
                 }
             }
         });
+    }
+
+    private void waitForBootCompleted() {
+        for (int attempt = 0; attempt < 120; attempt++) {
+            String done = RootShell.execOutput("getprop sys.boot_completed");
+            if (done != null && done.trim().equals("1")) {
+                return;
+            }
+            try {
+                Thread.sleep(1000L);
+            } catch (InterruptedException e) {
+                return;
+            }
+        }
+        Log.w(TAG, "boot never completed, launching anyway");
+    }
+
+    /* On boot a bunch of config changes are happening that will restart launching apps.
+     * On a longer boot (e.g. first boot after flashing), this can result in Android
+     * giving up entirely. So let's wait for a bit until all is settled. */
+    private void settleAfterBoot() {
+        long deadline = System.currentTimeMillis() + BOOT_SETTLE_MAX_MS;
+        String last = null;
+        long lastChange = System.currentTimeMillis();
+        while (System.currentTimeMillis() < deadline) {
+            String cfg = currentConfig();
+            if (cfg == null) {
+                // dumpsys unavailable, don't stall the launch on it
+                return;
+            }
+            long now = System.currentTimeMillis();
+            if (!cfg.equals(last)) {
+                last = cfg;
+                lastChange = now;
+            } else if (now - lastChange >= BOOT_SETTLE_QUIET_MS) {
+                return;
+            }
+            try {
+                Thread.sleep(BOOT_SETTLE_POLL_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+        Log.w(TAG, "config never settled, launching anyway");
+    }
+
+    private static String currentConfig() {
+        String out = RootShell.execOutput("dumpsys activity | grep -m1 'mConfiguration:'");
+        if (out == null) {
+            return null;
+        }
+        int i = out.indexOf("mConfiguration:");
+        return i < 0 ? null : out.substring(i).trim();
     }
 
     /* The sdcard may not be mounted yet when the app starts, wait for it so the default app is known before we launch it */
@@ -108,22 +171,17 @@ public class HelmApplication extends Application {
     }
 
     private void retryLaunch() throws InterruptedException {
-        fastLaunch();
-        for (int attempt = 0; attempt < RETRY_DELAYS_MS.length; attempt++) {
-            Thread.sleep(RETRY_DELAYS_MS[attempt]);
+        appController.launchApp(defaultPackage);
+        long deadline = System.currentTimeMillis() + LAUNCH_WATCH_MS;
+        while (System.currentTimeMillis() < deadline) {
+            Thread.sleep(LAUNCH_CHECK_MS);
             if (appController.isRunning(defaultPackage)) {
                 return;
             }
-            fastLaunch();
-        }
-    }
-
-    /* Faster way of launching the default app (event count is 0 so android
-     * doesn't kill the app on slow, first boot after flash) */
-    private void fastLaunch() {
-        if (!RootShell.runBackground("monkey -p " + defaultPackage
-                + " -c android.intent.category.LAUNCHER 0")) {
-            appController.launchApp(defaultPackage);
+            if (!AppController.hasProcess(defaultPackage)) {
+                /* only relaunch if defaultPackage is not running yet */
+                appController.launchApp(defaultPackage);
+            }
         }
     }
 

@@ -44,7 +44,7 @@ public class AppController {
         return stillRunning ? 2 : KILL_STOPPED;
     }
 
-    private static boolean hasProcess(String packageName) {
+    public static boolean hasProcess(String packageName) {
         String output = RootShell.execOutput("ps");
         if (output == null) {
             return false;

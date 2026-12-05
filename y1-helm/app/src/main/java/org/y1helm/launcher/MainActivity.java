@@ -1174,6 +1174,7 @@ public class MainActivity extends Activity {
                 decorate(stack.peek());
                 adapter.notifyDataSetChanged();
                 showBanner(getString(R.string.banner_timezone_set, zoneLabel(offset)));
+                killRockboxAfterClockChange();
                 break;
             case MenuItem.TYPE_SET_THEME:
                 int theme = Integer.parseInt(item.payload);
@@ -1351,11 +1352,32 @@ public class MainActivity extends Activity {
             if (applied) {
                 showBanner(getString(date ? R.string.banner_date_set : R.string.banner_clock_set,
                         date ? formatEditDate() : formatEditTime()));
+                killRockboxAfterClockChange();
             } else {
                 showBanner(getString(R.string.error_set_time));
             }
         }
         goBack();
+    }
+
+    /** Rockbox gets confused if the clock is changed mid-run, leading to unresponsive UI */
+    private void killRockboxAfterClockChange() {
+        final AppController controller = appController;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final int result = controller.killApp(ButtonRemapper.PACKAGE_ROCKBOX);
+                if (result == AppController.KILL_STOPPED) {
+                    ui.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            showBanner(getString(R.string.banner_killed,
+                                    labelForPackage(ButtonRemapper.PACKAGE_ROCKBOX)));
+                        }
+                    });
+                }
+            }
+        }).start();
     }
 
     private String formatEditTime() {

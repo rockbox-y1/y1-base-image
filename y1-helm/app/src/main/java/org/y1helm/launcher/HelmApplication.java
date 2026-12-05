@@ -118,10 +118,11 @@ public class HelmApplication extends Application {
         }
     }
 
-    /* Faster way of launching the default app */
+    /* Faster way of launching the default app (event count is 0 so android
+     * doesn't kill the app on slow, first boot after flash) */
     private void fastLaunch() {
         if (!RootShell.runBackground("monkey -p " + defaultPackage
-                + " -c android.intent.category.LAUNCHER 1")) {
+                + " -c android.intent.category.LAUNCHER 0")) {
             appController.launchApp(defaultPackage);
         }
     }

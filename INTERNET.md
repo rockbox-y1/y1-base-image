@@ -6,7 +6,7 @@ The Innioasis Y1 runs an outdated version of Android. Going online with it has i
 1. Login to Last.fm
 2. Create an application [here](https://www.last.fm/api/account/create) (you only need to enter an application name, e.g. `rockbox`)
 3. Save the API key and the Shared secret that is displayed after creating the application
-4. Download the wifi config [here](https://github.com/rockbox-y1/y1-base-rom/blob/main/tools/wifi.cfg)
+4. Download the wifi config [here](https://github.com/rockbox-y1/y1-base-image/blob/main/tools/wifi.cfg)
 5. Follow the instructions in `wifi.cfg` and fill all the values necessary
 6. Also make sure to fill your wifi credentials
 7. Keep this file safe, don't share it online
@@ -15,7 +15,7 @@ The Innioasis Y1 runs an outdated version of Android. Going online with it has i
 ### ListenBrainz
 1. Login to ListenBrainz
 2. Copy the user token from your settings page
-3. Download the wifi config [here](https://github.com/rockbox-y1/y1-base-rom/blob/main/tools/wifi.cfg)
+3. Download the wifi config [here](https://github.com/rockbox-y1/y1-base-image/blob/main/tools/wifi.cfg)
 4. Follow the instructions in `wifi.cfg` and fill all the values necessary
 5. Also make sure to fill your wifi credentials
 6. Keep this file safe, don't share it online

@@ -414,12 +414,12 @@ public class MainActivity extends Activity {
             screen = buildHapticLengthScreen();
         } else if (MENU_TIME_DATE.equals(menuId)) {
         List<MenuItem> inlined_buildTimeDateScreen_items_0 = new ArrayList<MenuItem>();
+        inlined_buildTimeDateScreen_items_0.add(new MenuItem(MenuItem.TYPE_OPEN, MENU_TIMEZONE,
+        getString(R.string.menu_timezone), NO_ICON));
         inlined_buildTimeDateScreen_items_0.add(new MenuItem(MenuItem.TYPE_OPEN, MENU_TIME_SET,
         getString(R.string.menu_time), NO_ICON));
         inlined_buildTimeDateScreen_items_0.add(new MenuItem(MenuItem.TYPE_OPEN, MENU_DATE_SET,
         getString(R.string.menu_date), NO_ICON));
-        inlined_buildTimeDateScreen_items_0.add(new MenuItem(MenuItem.TYPE_OPEN, MENU_TIMEZONE,
-        getString(R.string.menu_timezone), NO_ICON));
         MenuScreen inlined_buildTimeDateScreen_screen_0 = new MenuScreen(getString(R.string.title_time_date),
         R.drawable.ic_clock, inlined_buildTimeDateScreen_items_0);
         inlined_buildTimeDateScreen_screen_0.iconSlotReserved = false;

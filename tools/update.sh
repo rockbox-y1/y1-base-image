@@ -36,3 +36,5 @@ pm install -r /data/LeanKeyKeyboardPro_v5.2.15_r.apk || log "ERROR: keyboard ins
 
 sync
 log "update done"
+log "rebooting"
+reboot

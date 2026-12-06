@@ -23,3 +23,5 @@ mount -o remount,ro /system
 
 sync
 log "update done"
+log "rebooting"
+reboot
